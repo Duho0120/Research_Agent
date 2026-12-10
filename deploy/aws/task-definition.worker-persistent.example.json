@@ -1,0 +1,28 @@
+{
+  "family": "research-agent-worker",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "2048",
+  "memory": "4096",
+  "executionRoleArn": "arn:aws:iam::<account-id>:role/research-agent-ecs-execution-role",
+  "taskRoleArn": "arn:aws:iam::<account-id>:role/research-agent-worker-task-role",
+  "containerDefinitions": [
+    {
+      "name": "research-agent",
+      "image": "<account-id>.dkr.ecr.ap-northeast-2.amazonaws.com/research-agent:<image-tag>",
+      "essential": true,
+      "environment": [
+        {"name": "RESEARCH_AGENT_DEPLOYMENT_MODE", "value": "aws"},
+        {"name": "RESEARCH_AGENT_STORAGE_DIR", "value": "/mnt/research-agent"},
+        {"name": "RESEARCH_AGENT_DATA_ROOT", "value": "/mnt/research-agent"}
+      ],
+      "secrets": [
+        {"name": "RESEARCH_AGENT_ADMIN_NAME", "valueFrom": "arn:aws:secretsmanager:<region>:<account-id>:secret:research-agent/admin-name"},
+        {"name": "RESEARCH_AGENT_ADMIN_PASSWORD", "valueFrom": "arn:aws:secretsmanager:<region>:<account-id>:secret:research-agent/admin-password"}
+      ],
+      "mountPoints": [{"sourceVolume": "researchAgentEfs", "containerPath": "/mnt/research-agent", "readOnly": false}],
+      "logConfiguration": {"logDriver": "awslogs", "options": {"awslogs-group": "/ecs/research-agent", "awslogs-region": "ap-northeast-2", "awslogs-stream-prefix": "worker"}}
+    }
+  ],
+  "volumes": [{"name": "researchAgentEfs", "efsVolumeConfiguration": {"fileSystemId": "fs-0024f60800f5b101a", "transitEncryption": "ENABLED", "authorizationConfig": {"accessPointId": "fsap-076963a1acba11d9f", "iam": "ENABLED"}}}]
+}

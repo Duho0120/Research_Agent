@@ -1,0 +1,183 @@
+<section id="research-knowledge-mesh" aria-label="연구 지식 그래프 시안">
+  <h1>연구 지식 그래프</h1>
+  <p class="km-note">빈 곳 드래그 · 휠 확대·축소 · 별을 선택하면 관련 지식 강조 · 오른쪽·아래 가장자리로 크기 조절</p>
+  <nav class="km-filters" aria-label="파이프라인 요소로 지식 강조">
+    <button type="button" data-stage="all" aria-pressed="true">전체</button>
+    <button type="button" data-stage="data" aria-pressed="false">데이터셋</button>
+    <button type="button" data-stage="prep" aria-pressed="false">전처리·피처</button>
+    <button type="button" data-stage="model" aria-pressed="false">예측 모델</button>
+    <button type="button" data-stage="train" aria-pressed="false">학습·설정</button>
+    <button type="button" data-stage="eval" aria-pressed="false">평가</button>
+  </nav>
+  <div class="km-legend"><span><i style="background:#A9B4C8"></i>파이프라인 요소</span><span><i style="background:#8DE5DA"></i>실험 기록</span><span><i style="background:#8BB9FF"></i>코드·방법</span><span><i style="background:#FFD480"></i>검증 후보</span><span><i style="background:#C8ADFF"></i>논문 메모</span></div>
+  <div class="km-wrap">
+    <svg class="km-graph" role="img" aria-label="두 실험의 지식과 다섯 파이프라인 요소가 여러 방향으로 연결된 별자리 그물망"></svg>
+    <div class="km-hits"></div>
+    <div class="km-resize km-r" data-direction="r" aria-hidden="true"></div><div class="km-resize km-b" data-direction="b" aria-hidden="true"></div><div class="km-resize km-c" data-direction="c" aria-hidden="true"></div>
+  </div>
+  <div class="km-info" aria-live="polite"><p class="km-empty">점을 누르면 설명과 연결된 항목이 여기에 나옵니다.</p></div>
+</section>
+<style>
+#research-knowledge-mesh{--km-bg:light-dark(#FAFAF7,#1F1E1C);--km-panel:light-dark(#FFFFFF,#2A2927);--km-text:light-dark(#2C2C2A,#F1EFE8);--km-sub:light-dark(#5F5E5A,#B4B2A9);--km-bd:light-dark(#D3D1C7,#444441);background:var(--km-bg);color:var(--km-text);font:14px/1.6 'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;padding:20px 16px 24px;box-sizing:border-box}
+#research-knowledge-mesh *{box-sizing:border-box}
+#research-knowledge-mesh h1{font-size:20px;font-weight:500;margin:0 0 4px}
+#research-knowledge-mesh .km-note{font-size:13px;color:var(--km-sub);margin:0 0 12px}
+#research-knowledge-mesh .km-filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+#research-knowledge-mesh .km-filters button{font:inherit;padding:7px 12px;color:var(--km-text);background:var(--km-panel);border:1px solid var(--km-bd);border-radius:5px;cursor:pointer}
+#research-knowledge-mesh .km-filters button[aria-pressed="true"]{background:#d7e4ff;color:#13233d;border-color:#91acd4}
+#research-knowledge-mesh .km-legend{display:flex;gap:8px 14px;flex-wrap:wrap;font-size:13px;color:var(--km-sub);margin-bottom:8px}
+#research-knowledge-mesh .km-legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+#research-knowledge-mesh .km-wrap{position:relative;width:100%;height:600px;min-height:300px;border:1px solid #24345a;border-radius:12px;background:radial-gradient(ellipse at 50% 40%,#1c2b4a 0%,#0e1830 55%,#080d1c 100%);overflow:hidden}
+#research-knowledge-mesh .km-graph{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#research-knowledge-mesh .km-hits{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#research-knowledge-mesh .km-hit{position:absolute;width:40px;height:40px;transform:translate(-50%,-50%);padding:0;border:0;border-radius:50%;background:transparent;pointer-events:auto;touch-action:none}
+#research-knowledge-mesh .km-hit:focus-visible{outline-offset:2px}
+#research-knowledge-mesh .km-resize{position:absolute;z-index:3;touch-action:none}
+#research-knowledge-mesh .km-r{top:0;right:0;width:12px;height:100%;cursor:ew-resize}
+#research-knowledge-mesh .km-b{left:0;bottom:0;width:100%;height:12px;cursor:ns-resize}
+#research-knowledge-mesh .km-r:hover,#research-knowledge-mesh .km-b:hover{background:#8fa6d638}
+#research-knowledge-mesh .km-c{right:0;bottom:0;width:20px;height:20px;z-index:4;cursor:nwse-resize;background:linear-gradient(135deg,transparent 50%,#8fa6d6b3 50%,#8fa6d6b3 58%,transparent 58%,transparent 74%,#8fa6d6b3 74%,#8fa6d6b3 82%,transparent 82%)}
+#research-knowledge-mesh .km-info{margin-top:12px;border:1px solid var(--km-bd);border-radius:12px;background:var(--km-panel);padding:14px 16px;min-height:120px;overflow-wrap:anywhere}
+#research-knowledge-mesh .km-info h2{font-size:16px;font-weight:500;margin:0 0 2px}
+#research-knowledge-mesh .km-info .km-type{font-size:12px;color:var(--km-sub);margin:0 0 8px}
+#research-knowledge-mesh .km-info p{margin:0 0 10px;font-size:14px}
+#research-knowledge-mesh .km-info .km-source{font-size:12px;color:var(--km-sub)}
+#research-knowledge-mesh .km-chips{display:flex;flex-wrap:wrap;gap:6px}
+#research-knowledge-mesh .km-chips button{font:inherit;font-size:13px;color:var(--km-text);background:transparent;border:1px solid var(--km-bd);border-radius:999px;padding:3px 10px}
+#research-knowledge-mesh .km-chips button:hover{border-color:var(--km-sub)}
+#research-knowledge-mesh .km-empty{color:var(--km-sub);font-size:14px}
+@media(max-width:500px){#research-knowledge-mesh{padding:16px 12px}#research-knowledge-mesh .km-wrap{height:620px}}
+</style>
+__KNOWLEDGE_D3_SCRIPT__
+<script>
+(()=>{
+ const root=document.getElementById('research-knowledge-mesh');
+ if(!globalThis.d3){root.querySelector('.km-info').textContent='그래프 표시를 위한 리소스를 불러오지 못했습니다.';return;}
+ const types={p:['파이프라인 요소','#A9B4C8',17],e:['실험 기록','#8DE5DA',9],m:['코드·방법','#8BB9FF',7],i:['검증 후보','#FFD480',8],r:['논문 메모','#C8ADFF',9]};
+ const nodes=[
+  {id:'data',name:'데이터셋',t:'p',d:'예측 대상과 관측 조건에 연결되는 요소. 궤적 데이터와 Bike Sharing 데이터를 서로 다른 가지로 읽는다.',s:'시안의 파이프라인 요소 분류'},
+  {id:'prep',name:'전처리·피처',t:'p',d:'EMA 속도 피처, 시간·월 주기 인코딩 등 입력 표현 기법을 연결한다. 특정 실험의 적용 여부는 각 노드 출처를 따른다.',s:'시안의 파이프라인 요소 분류'},
+  {id:'model',name:'예측 모델',t:'p',d:'궤적의 다항 외삽과 Bike의 히스토그램 부스팅처럼 서로 다른 모델 기법을 연결한다.',s:'시안의 파이프라인 요소 분류'},
+  {id:'train',name:'학습·설정',t:'p',d:'설정 탐색, 목표 변환, 표본 가중치와 각 실행 회차의 관계를 읽는다.',s:'시안의 파이프라인 요소 분류'},
+  {id:'eval',name:'평가',t:'p',d:'지표, 점수 기록, 진단과 검증 후보를 연결한다. 실험 결과와 앞으로 검증할 후보를 구분한다.',s:'시안의 파이프라인 요소 분류'},
+  {id:'trajectory',name:'+80ms 위치 예측',t:'m',d:'11개 시점의 3축 궤적에서 마지막 관측 80ms 뒤의 위치를 예측한다.',s:'기존 궤적 시안 · trial_015 / 파이프라인 구조도'},
+  {id:'ema',name:'EMA 속도 피처',t:'m',d:'최근 5스텝의 x/y 속도에 α=0.6을 적용한다. 전처리에서 구성한 피처가 모델 예측에 연결된다.',s:'기존 궤적 시안 · trial_015 / model.py'},
+  {id:'poly',name:'다항 외삽',t:'m',d:'가중 최소제곱 다항 외삽. x/y는 두 점 속도와 EMA 속도를 50:50으로 결합하는 경로를 사용한다.',s:'기존 궤적 시안 · trial_015 / model.py'},
+  {id:'search',name:'24개 설정 후보',t:'m',d:'차수 3종, 윈도 4종, 가중 방식 2종을 조합해 비교한다.',s:'기존 궤적 시안 · trial_015 / model.py'},
+  {id:'hit',name:'Hit@1cm',t:'m',d:'궤적 시안에서 사용하는 평가 기준. 1cm 이내 예측 비율을 비교하며, 최대화한다.',s:'기존 궤적 시안 · 평가 설명'},
+  {id:'t015',name:'궤적 trial_015',t:'e',d:'저장된 예시 결과는 CV 0.5305, 제출 점수 0.5678이다. Bike 회차와 별도의 실험이다.',s:'기존 궤적 시안 · trial_015 / metrics.json'},
+  {id:'t014',name:'궤적 trial_014',t:'e',d:'기준 회차의 CV는 0.4635이다. 회차 간 점수 차이만으로 EMA 단독 효과를 확정하지 않는다.',s:'기존 궤적 시안 · trial_014 / metrics.json'},
+  {id:'diagnostic',name:'별도 속도 진단',t:'e',d:'로컬 2,000개 표본의 단순 예측기 비교. 1cm 이내 비율은 기준 57.75%, EMA 혼합 55.70%였다. 베스트 모델의 CV와 별개인 진단이다.',s:'기존 궤적 시안 · decision-diagnostics.json'},
+  {id:'ablation',name:'동일 조건 EMA 비교',t:'i',d:'분할과 나머지 설정을 고정하고 EMA 적용 여부만 바꿔 비교하는 다음 검증 후보. 실행 완료 결과가 아니다.',s:'기존 궤적 시안 · 검증 후보'},
+  {id:'motion',name:'급변 구간별 평가',t:'i',d:'움직임 변화 정도로 표본을 나눠 EMA 적용 전후의 오차를 비교하는 검증 후보.',s:'기존 궤적 시안 · 검증 후보'},
+  {id:'bike',name:'Bike 대여량 count',t:'m',d:'대여량 count를 예측한다. datetime을 제출 ID로 사용하며, 궤적의 위치 예측 데이터와 구분한다.',s:'Bike trial_032 / pipeline_structure.json · data_load'},
+  {id:'time',name:'시간순 검증 분할',t:'m',d:'datetime 순서로 학습·검증을 나눈다. 검증 비율은 0.2로 기록되어 있다.',s:'Bike trial_032 / metrics.json · validation_method'},
+  {id:'hour',name:'시간 주기 인코딩',t:'m',d:'hr_sin, hr_cos를 실제 모델 입력 피처로 사용한다.',s:'Bike trial_032 / metrics.json · feature_columns'},
+  {id:'month',name:'월 주기 인코딩',t:'m',d:'mon_sin, mon_cos를 실제 모델 입력 피처로 사용한다.',s:'Bike trial_032 / metrics.json · feature_columns'},
+  {id:'hist',name:'히스토그램 부스팅',t:'m',d:'HistGradientBoostingRegressor를 사용한다. learning_rate=0.05, max_iter=300, max_leaf_nodes=63으로 기록되어 있다.',s:'Bike trial_032 / metrics.json · model_params.estimator'},
+  {id:'bag',name:'부트스트랩 앙상블',t:'m',d:'추정기 15개, max_samples=0.75, bootstrap=true로 기록되어 있다.',s:'Bike trial_032 / metrics.json · model_params'},
+  {id:'weight',name:'최근 표본 가중 학습',t:'m',d:'시간에 따른 선형 표본 가중치 0.6~1.4를 사용하며 평균 1로 정규화한다.',s:'Bike trial_032 / metrics.json · training_procedure'},
+  {id:'log',name:'log1p 목표 변환',t:'m',d:'학습 목표에 log1p 변환을 적용한다.',s:'Bike trial_032 / metrics.json · target_transform'},
+  {id:'restore',name:'역변환·음수 절삭',t:'m',d:'expm1로 원래 척도로 되돌린 뒤 음수 예측은 0으로 절삭한다.',s:'Bike trial_032 / metrics.json · postprocess'},
+  {id:'rmsle',name:'RMSLE',t:'m',d:'Bike 실험에서 사용하는 평가 지표이며 낮을수록 좋다. 궤적의 Hit@1cm와 구분한다.',s:'Bike trial_032 / metrics.json · metric'},
+  {id:'b032',name:'Bike trial_032',t:'e',d:'저장된 베스트 회차. CV 0.3776970263, 제출 점수 0.3735. 저장된 베스트라는 상태와 최저 CV 여부는 구분한다.',s:'Bike trial_032 / metrics.json 및 state.yaml'},
+  {id:'b028',name:'Bike trial_028',t:'e',d:'trial_032의 기준 회차. CV 0.3727496979로 기록되어 있다. 기준보다 점수가 낮아졌다는 뜻으로 읽으면 안 된다.',s:'Bike trial_028 / metrics.json'},
+  {id:'review',name:'결론과 출처 확인',t:'i',d:'실험 결과, 별도 진단, 문헌 메모가 각각 어떤 결론의 근거인지 검토한다. 성능 개선의 인과관계를 자동으로 확정하지 않는다.',s:'기존 시안 · 검토 후보'},
+  {id:'alce',name:'ALCE',t:'r',d:'기존 시안의 부분 읽기 메모: 인용이 해당 주장을 지지하는지 점검할 때 참고한다. 실험 코드에 적용된 모델 기법이라는 뜻은 아니다.',s:'기존 시안 · Knowledge vault / alce.pdf · 부분 메모'},
+  {id:'recomp',name:'RECOMP',t:'r',d:'기존 시안의 부분 읽기 메모: 요약 뒤 필요한 조건이 남았는지 검토할 때 참고한다. 현재 논문 기능 연결이 완료되었다는 뜻은 아니다.',s:'기존 시안 · Knowledge vault / recomp.pdf · 부분 메모'},
+  {id:'adaptive',name:'Adaptive-RAG',t:'r',d:'기존 시안의 별도 문헌 가지. 질문 난도에 따른 읽기 깊이를 다루는 메모이며, 현재 실험에 직접 적용한 연결은 표시하지 않는다.',s:'기존 시안 · Knowledge vault / adaptive-rag.pdf · 부분 메모'}
+ ];
+ const raw=[
+  ['data','trajectory','예측 대상'],['data','bike','예측 대상'],['data','diagnostic','진단'],['data','time','검증 분할'],
+  ['prep','ema','피처 구성'],['prep','hour','입력 표현'],['prep','month','입력 표현'],['prep','ablation','검증 후보'],
+  ['model','ema','모델 입력'],['model','poly','예측 기법'],['model','hist','예측 기법'],['model','bag','추정기 결합'],
+  ['train','search','설정 탐색'],['train','weight','표본 가중치'],['train','log','학습 목표'],['train','t015','실행'],['train','b032','실행'],
+  ['eval','hit','평가 지표'],['eval','rmsle','평가 지표'],['eval','diagnostic','별도 진단'],['eval','t014','비교 기록'],['eval','b028','비교 기록'],['eval','restore','예측 후처리'],['eval','review','해석 점검'],
+  ['trajectory','ema','입력'],['ema','poly','반영'],['search','poly','설정'],['poly','t015','실행'],['t015','hit','평가'],['t014','t015','기준 회차'],
+  ['ema','diagnostic','별도 진단'],['diagnostic','ablation','추가 검증'],['diagnostic','motion','오차 구간'],['hit','motion','구간별 평가'],['t015','review','출처 점검'],
+  ['bike','hour','시간 표현'],['bike','month','월 표현'],['bike','time','검증 조건'],['hour','hist','모델 입력'],['month','hist','모델 입력'],['hist','bag','추정기 결합'],['weight','b032','학습 설정'],['log','hist','학습 목표'],['bag','b032','실행 모델'],['b028','b032','기준 회차'],['time','b032','검증 조건'],['log','restore','목표 척도'],['b032','restore','예측 출력'],['restore','rmsle','평가'],['b032','review','출처 점검'],
+  ['alce','review','검토 참고'],['recomp','review','요약 검토 참고'],['adaptive','recomp','별도 문헌 가지']
+ ];
+ const byId=new Map(nodes.map(n=>[n.id,n]));
+ const links=raw.map(([source,target,label])=>({source,target,label}));
+ const neighbors=new Map(nodes.map(n=>[n.id,new Set([n.id])]));
+ raw.forEach(([a,b])=>{neighbors.get(a).add(b);neighbors.get(b).add(a);});
+ const svg=d3.select(root.querySelector('.km-graph')),wrap=root.querySelector('.km-wrap'),info=root.querySelector('.km-info');
+ let width=wrap.clientWidth||1000,height=wrap.clientHeight||600,selected=null,stageFilter=null,transform=d3.zoomIdentity;
+ const saved=window.openai?.widgetState?.modelContent;
+ if(byId.has(saved?.selected))selected=saved.selected;
+ if(byId.get(saved?.stageFilter)?.t==='p')stageFilter=saved.stageFilter;
+ function persist(){window.openai?.setWidgetState({modelContent:{selected,stageFilter,view:'knowledge-mesh'},privateContent:null}).catch(()=>{});}
+ const defs=svg.append('defs');
+ Object.entries(types).forEach(([key,[,color]])=>{const gradient=defs.append('radialGradient').attr('id','km-glow-'+key);[[0,.65],[25,.35],[50,.15],[75,.05],[100,0]].forEach(([offset,opacity])=>gradient.append('stop').attr('offset',offset+'%').attr('stop-color',color).attr('stop-opacity',opacity));});
+ const stars=svg.append('g').style('pointer-events','none');
+ for(let i=0;i<260;i++)stars.append('circle').attr('cx',(i*4691+7159)%10007/10007*1600).attr('cy',(i*i*121+i*733+293)%10009/10009*1200).attr('r',.4+i%7*.13).attr('fill','#DCE6FF').attr('opacity',.15+i%6*.07);
+ const view=svg.append('g').style('pointer-events','none');
+ const lines=view.append('g').selectAll('line').data(links).join('line').attr('stroke','#8FA6D6').attr('stroke-width',1).attr('opacity',.35);
+ const marks=view.append('g').selectAll('g').data(nodes).join('g').attr('data-graph-node',n=>n.id).attr('data-node-type',n=>n.t);
+ marks.append('circle').attr('r',n=>types[n.t][2]*3.4).attr('fill',n=>'url(#km-glow-'+n.t+')');
+ marks.append('circle').attr('r',n=>types[n.t][2]*.8).attr('fill',n=>types[n.t][1]);
+ marks.append('circle').attr('r',n=>types[n.t][2]*.3).attr('fill','#FFFFFF').attr('opacity',.9);
+ const rings=marks.append('circle').attr('r',n=>types[n.t][2]+3).attr('fill','none').attr('stroke','#ecf3ff').attr('stroke-width',1).attr('opacity',0);
+ const labels=marks.append('text').text(n=>n.name).attr('y',n=>types[n.t][2]*1.5+13).attr('text-anchor','middle').attr('font-size',12).style('fill','#C9D3E6');
+ const hits=d3.select(root.querySelector('.km-hits')).selectAll('button').data(nodes).join('button').attr('type','button').attr('class','km-hit cursor-interaction').attr('data-node',n=>n.id).attr('aria-label',n=>types[n.t][0]+' · '+n.name);
+ function paint(id){marks.attr('opacity',n=>(!id||neighbors.get(id).has(n.id))?1:.15);lines.attr('opacity',l=>!id ? .35 : (l.source.id===id||l.target.id===id) ? .95 : .04);rings.attr('opacity',n=>n.id===selected?1:0);hits.attr('aria-pressed',n=>String(n.id===selected));}
+ function controls(){root.querySelectorAll('[data-stage]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.stage===(stageFilter||'all'))));}
+ function empty(){info.replaceChildren();const p=document.createElement('p');p.className='km-empty';p.textContent='점을 누르면 설명과 연결된 항목이 여기에 나옵니다.';info.append(p);}
+ function select(id,save=true){
+  if(!byId.has(id))return;selected=id;const node=byId.get(id);if(node.t==='p')stageFilter=id;controls();paint(stageFilter||id);info.replaceChildren();
+  const title=document.createElement('h2');title.textContent=node.name;
+  const type=document.createElement('p');type.className='km-type';type.textContent=types[node.t][0];
+  const description=document.createElement('p');description.textContent=node.d;
+  const source=document.createElement('p');source.className='km-source';source.textContent='출처 · '+node.s;
+  const chips=document.createElement('div');chips.className='km-chips';
+  raw.filter(([a,b])=>a===id||b===id).forEach(([a,b,label])=>{const other=a===id?b:a;const button=document.createElement('button');button.type='button';button.className='cursor-interaction';button.textContent=label+' · '+byId.get(other).name;button.addEventListener('click',()=>select(other));chips.append(button);});
+  info.append(title,type,description,source,chips);if(save)persist();
+ }
+ function draw(){
+  lines.attr('x1',l=>l.source.x).attr('y1',l=>l.source.y).attr('x2',l=>l.target.x).attr('y2',l=>l.target.y);
+  marks.attr('transform',n=>`translate(${n.x},${n.y})`);
+  hits.style('left',n=>transform.applyX(n.x)+'px').style('top',n=>transform.applyY(n.y)+'px');
+ }
+ // Same force-directed mesh as the supplied file: no fixed rows, axes or stage sequence.
+ const sim=d3.forceSimulation(nodes).randomSource(d3.randomLcg(.41))
+  .force('link',d3.forceLink(links).id(n=>n.id).distance(115).strength(.35))
+  .force('charge',d3.forceManyBody().strength(-450))
+  .force('center',d3.forceCenter(width/2,height/2))
+  .force('x',d3.forceX(width/2).strength(.014))
+  .force('y',d3.forceY(height/2).strength(.12))
+  .force('collide',d3.forceCollide(57)).stop();
+ for(let i=0;i<400;i++)sim.tick();
+ let moved=false;
+ const zoom=d3.zoom().extent(()=>[[0,0],[width,height]]).scaleExtent([.3,3])
+  .filter(event=>event.type==='wheel'||!event.button&&(event.target===svg.node()||event.target===wrap))
+  .on('zoom',event=>{transform=event.transform;view.attr('transform',transform);labels.attr('font-size',n=>(n.t==='p'?14:12)/Math.min(1,transform.k));draw();});
+ d3.select(wrap).call(zoom).on('dblclick.zoom',null);
+ function fit(){
+  const left=d3.min(nodes,n=>n.x-75),right=d3.max(nodes,n=>n.x+75),top=d3.min(nodes,n=>n.y-30),bottom=d3.max(nodes,n=>n.y+44);
+  const scale=Math.min(1,(width-24)/(right-left),(height-24)/(bottom-top));
+  const next=d3.zoomIdentity.translate(width/2-(left+right)/2*scale,height/2-(top+bottom)/2*scale).scale(scale);
+  d3.select(wrap).call(zoom.transform,next);
+ }
+ hits.on('mouseenter',(_,n)=>paint(n.id)).on('mouseleave',()=>paint(stageFilter||selected)).on('click',(event,n)=>{if(!event.defaultPrevented&&!moved)select(n.id);});
+ hits.call(d3.drag().container(()=>svg.node()).subject((event,n)=>({x:transform.applyX(n.x),y:transform.applyY(n.y)}))
+  .on('start',(event,n)=>{moved=false;n.fx=n.x;n.fy=n.y;if(!event.active)sim.alphaTarget(.12).restart();})
+  .on('drag',(event,n)=>{moved=true;const xy=transform.invert([event.x,event.y]);n.fx=xy[0];n.fy=xy[1];})
+  .on('end',(event,n)=>{if(!event.active)sim.alphaTarget(0);n.fx=null;n.fy=null;setTimeout(()=>{moved=false;},0);}));
+ sim.on('tick',draw);
+ function clear(){selected=null;stageFilter=null;controls();paint(null);empty();persist();}
+ svg.on('click',event=>{if(event.target===svg.node()&&!event.defaultPrevented)clear();});
+ root.querySelectorAll('[data-stage]').forEach(button=>button.addEventListener('click',()=>{if(button.dataset.stage==='all')clear();else select(button.dataset.stage);}));
+ root.querySelectorAll('.km-resize').forEach(handle=>handle.addEventListener('pointerdown',event=>{
+  event.preventDefault();event.stopPropagation();handle.setPointerCapture(event.pointerId);
+  const startX=event.clientX,startY=event.clientY,startW=wrap.clientWidth,startH=wrap.clientHeight,direction=handle.dataset.direction;
+  const move=e=>{if(direction!=='b')wrap.style.width=Math.max(240,Math.min(root.clientWidth-32,startW+e.clientX-startX))+'px';if(direction!=='r')wrap.style.height=Math.max(300,Math.min(1100,startH+e.clientY-startY))+'px';};
+  const end=()=>{handle.removeEventListener('pointermove',move);handle.removeEventListener('pointerup',end);handle.removeEventListener('pointercancel',end);};
+  handle.addEventListener('pointermove',move);handle.addEventListener('pointerup',end);handle.addEventListener('pointercancel',end);
+ }));
+ new ResizeObserver(()=>{if(!wrap.clientWidth)return;width=wrap.clientWidth;height=wrap.clientHeight;svg.attr('viewBox',`0 0 ${width} ${height}`);fit();}).observe(wrap);
+ draw();fit();controls();if(selected)select(selected,false);else paint(null);
+ window.addEventListener('openai:set_globals',event=>{const state=event.detail?.globals?.widgetState?.modelContent;if(!state)return;stageFilter=byId.get(state.stageFilter)?.t==='p'?state.stageFilter:null;const id=state.selected;if(byId.has(id))select(id,false);else if(id===null){selected=null;controls();paint(stageFilter);empty();}});
+ root.addEventListener('knowledge:select',event=>{if(byId.has(event.detail?.id)){stageFilter=null;select(event.detail.id);}});
+})();
+</script>

@@ -1,5 +1,20 @@
 langgraph>=1.0.5
+langgraph-checkpoint-sqlite==3.0.2
 pandas>=2.0
+pyarrow==19.0.1
 numpy>=1.24
 scikit-learn>=1.3
 joblib>=1.3
+# kaggle_cli.py drives the KaggleApi's 2.x object-returning methods
+# in-process (competition_submit, competition_leaderboard_view, ...)
+# instead of shelling out to a `kaggle` executable, so this floor must
+# stay on the 2.x line, not the 1.x CLI-only line.
+kaggle>=2.0
+requests>=2.28
+beautifulsoup4>=4.12
+boto3>=1.34
+# DACON has no PyPI package; DACON distributes this wheel from their official
+# forum post (https://dacon.io/en/forum/403557) via a Google Drive link, not
+# an index, so it is vendored here for reproducible installs:
+./vendor/dacon_submit_api-0.0.4-py3-none-any.whl
+pillow>=10.0

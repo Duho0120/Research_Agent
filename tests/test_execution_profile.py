@@ -3,12 +3,32 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from kaggle_research_agent import simple_yaml
-from kaggle_research_agent.cli import main
-from kaggle_research_agent.execution_profile import validate_execution_profile
+from research_agent import simple_yaml
+from research_agent.cli import main
+from research_agent.execution_profile import ensure_submission_scope, rotate_submission_scope, validate_execution_profile
 
 
 class ExecutionProfileTest(unittest.TestCase):
+    def test_submission_scope_is_stable_for_an_experiment(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            project = root / "external_project"
+            project.mkdir()
+            python_path = project / "python.exe"
+            python_path.write_text("", encoding="utf-8")
+            self._write_profile(root, project, python_path)
+
+            with patch("research_agent.paths.project_root", return_value=root):
+                first = ensure_submission_scope("demo")
+                second = ensure_submission_scope("demo")
+                reset = rotate_submission_scope("demo")
+
+            profile = simple_yaml.load(root / "competitions" / "demo" / "execution_profile.yaml")
+            self.assertTrue(first.startswith("ra-"))
+            self.assertEqual(first, second)
+            self.assertNotEqual(first, reset)
+            self.assertEqual(reset, profile["submission_scope_id"])
+
     def test_valid_profile_is_ready(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -18,7 +38,7 @@ class ExecutionProfileTest(unittest.TestCase):
             python_path.write_text("", encoding="utf-8")
             self._write_profile(root, project, python_path)
 
-            with patch("kaggle_research_agent.paths.project_root", return_value=root):
+            with patch("research_agent.paths.project_root", return_value=root):
                 result = validate_execution_profile("demo")
 
             self.assertEqual("ready", result["status"])
@@ -30,12 +50,43 @@ class ExecutionProfileTest(unittest.TestCase):
             root = Path(tmp)
             self._write_profile(root, root / "missing_project", root / "missing_python.exe")
 
-            with patch("kaggle_research_agent.paths.project_root", return_value=root):
+            with patch("research_agent.paths.project_root", return_value=root):
                 result = validate_execution_profile("demo")
 
             self.assertEqual("blocked", result["status"])
             self.assertIn("project_root_not_found", result["issues"])
             self.assertIn("python_not_found", result["issues"])
+
+    def test_contract_profile_allows_first_trial_without_generated_loader(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            project = root / "contract_project"
+            project.mkdir()
+            (project / "data").mkdir()
+            python_path = project / "python.exe"
+            python_path.write_text("", encoding="utf-8")
+            competition_dir = root / "competitions" / "contract_demo"
+            competition_dir.mkdir(parents=True)
+            simple_yaml.dump(
+                {
+                    "schema_version": "1.0",
+                    "competition": "contract_demo",
+                    "platform": "kaggle",
+                    "execution_model": "contract",
+                    "project_root": str(project),
+                    "python": str(python_path),
+                    "data_dir": "data",
+                    "artifacts": {"metrics": ["outputs/metrics.json"], "submission": ["outputs/submission.csv"]},
+                    "write_scope": {"allowed": ["model.py"], "forbidden": ["data/"]},
+                },
+                competition_dir / "execution_profile.yaml",
+            )
+
+            with patch("research_agent.paths.project_root", return_value=root):
+                result = validate_execution_profile("contract_demo")
+
+            self.assertEqual("ready", result["status"])
+            self.assertFalse(result["checks"]["contract_data_loader_present"])
 
     def test_protected_artifacts_cannot_be_in_allowed_write_scope(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -51,7 +102,7 @@ class ExecutionProfileTest(unittest.TestCase):
                 allowed=["src/train.py", "data/train.csv", "outputs/submission.csv"],
             )
 
-            with patch("kaggle_research_agent.paths.project_root", return_value=root):
+            with patch("research_agent.paths.project_root", return_value=root):
                 result = validate_execution_profile("demo")
 
             self.assertEqual("blocked", result["status"])
@@ -67,7 +118,7 @@ class ExecutionProfileTest(unittest.TestCase):
             python_path.write_text("", encoding="utf-8")
             self._write_profile(root, project, python_path)
 
-            with patch("kaggle_research_agent.paths.project_root", return_value=root):
+            with patch("research_agent.paths.project_root", return_value=root):
                 code = main(["validate-execution-profile", "--competition", "demo"])
 
             self.assertEqual(0, code)
@@ -86,7 +137,7 @@ class ExecutionProfileTest(unittest.TestCase):
                 metrics_contract={"source_key": "validation..score"},
             )
 
-            with patch("kaggle_research_agent.paths.project_root", return_value=root):
+            with patch("research_agent.paths.project_root", return_value=root):
                 result = validate_execution_profile("demo")
 
             self.assertEqual("blocked", result["status"])

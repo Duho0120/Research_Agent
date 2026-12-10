@@ -1,0 +1,63 @@
+<style id="desktop-pipeline-page-layout">
+#bp-revision .bp-drawing { height:auto; overflow-x:auto; overflow-y:hidden; touch-action:pan-y; overscroll-behavior-x:contain; overscroll-behavior-y:auto; }
+#bp-revision .bp-app > .kg-branch { margin-top:0; padding-top:18px; }
+</style>
+<script>
+(() => {
+  const root = document.getElementById('bp-revision');
+  if (!root) return;
+  root.querySelectorAll('.bp-app').forEach(app => {
+    const viewport = app.querySelector('.bp-drawing');
+    const world = app.querySelector('.bp-world');
+    const content = app.querySelector('.bp-content');
+    const sheet = content?.querySelector('svg.bp-sheet');
+    if (!viewport || !world || !content || !sheet) return;
+    const plots = [...sheet.children].filter(node => node.matches('g[role="img"]'));
+    const captions = [...sheet.children].filter(node => node.tagName.toLowerCase() === 'text' &&
+      (node.textContent === '데이터 진단' || node.textContent.startsWith('별도 고정 예측기')));
+    if (plots.length !== 3 || captions.length !== 2) return;
+    const diagnostics = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    diagnostics.classList.add('desktop-diagnostics');
+    diagnostics.setAttribute('role', 'group');
+    diagnostics.setAttribute('aria-label', '데이터 진단');
+    [...captions, ...plots].forEach(node => diagnostics.append(node));
+    sheet.append(diagnostics);
+    const documents = [...content.querySelectorAll('.bp-doc-group,.bp-run-grid')];
+    function layout() {
+      if (!viewport.clientWidth) return;
+      const scale = parseFloat(world.style.width) / 3100;
+      if (!Number.isFinite(scale) || scale <= 0) return;
+      const bottom = Math.max(1060, ...documents.map(node =>
+        (parseFloat(getComputedStyle(node).top) || 0) + node.offsetHeight));
+      // getBBox excludes this group's own transform, so no offset accumulates.
+      const box = diagnostics.getBBox();
+      const offset = Math.round(bottom + 36 - box.y);
+      const height = Math.ceil(box.y + box.height + offset + 32);
+      const translation = 'translate(0 ' + offset + ')';
+      if (diagnostics.getAttribute('transform') !== translation) diagnostics.setAttribute('transform', translation);
+      const viewBox = '0 0 3100 ' + height;
+      if (sheet.getAttribute('viewBox') !== viewBox) sheet.setAttribute('viewBox', viewBox);
+      if (content.style.height !== height + 'px') content.style.height = height + 'px';
+      const scaledHeight = height * scale + 'px';
+      if (world.style.height !== scaledHeight) world.style.height = scaledHeight;
+      // The drawing keeps its horizontal pan. The document owns vertical scroll.
+      viewport.scrollTop = 0;
+      app.dataset.desktopReadingOrder = 'pipeline diagnostics related';
+    }
+    const resize = new ResizeObserver(layout);
+    documents.forEach(node => resize.observe(node));
+    resize.observe(viewport);
+    const styles = new MutationObserver(layout);
+    styles.observe(content, {attributes:true, attributeFilter:['style']});
+    styles.observe(world, {attributes:true, attributeFilter:['style']});
+    app.addEventListener('click', event => {
+      const button = event.target.closest('button[data-eda]');
+      if (!button) return;
+      event.preventDefault(); event.stopImmediatePropagation();
+      viewport.scrollLeft = 0;
+      diagnostics.scrollIntoView({block:'start', behavior:'smooth'});
+    }, true);
+    layout();
+  });
+})();
+</script>

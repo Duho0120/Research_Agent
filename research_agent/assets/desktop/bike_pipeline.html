@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Bike Sharing · 파이프라인 미리보기</title>
+  <style>
+    :root { color-scheme: dark; --bg:#0d1422; --panel:#121e31; --ink:#e7edfa; --muted:#afbdd3; --line:#344763; --cyan:#83d6e2; --red:#ff9a9e; --violet:#b5a6ff; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.55 'Segoe UI','Malgun Gothic',sans-serif; }
+    button,a,select { font:inherit; }
+    select { background:#1d2b42; color:var(--ink); border:1px solid #4a5c79; border-radius:5px; padding:7px; }
+    #assembly .bp-wire { fill:none; stroke:#88cbdc; stroke-width:1.5; }
+    #assembly .bp-struct { fill:none; stroke:#6888a8; stroke-width:1.2; }
+    #assembly .bp-mono { fill:#b4d4e8; font:15px Consolas,monospace; stroke:none; }
+    #assembly .assembly-changed .bp-wire { stroke:var(--red); }
+    .design-picker { display:flex; align-items:center; gap:8px; }
+    button { color:var(--ink); background:#1d2b42; border:1px solid #4a5c79; border-radius:5px; padding:7px 12px; cursor:pointer; }
+    button:hover { background:#293c58; }
+    button:focus-visible,a:focus-visible,summary:focus-visible { outline:2px solid #aedbff; outline-offset:3px; }
+    a { color:#b9dbff; }
+    h1,h2,h3,p { margin:0; }
+    h1 { font-size:20px; font-weight:600; }
+    h2 { font-size:16px; font-weight:600; }
+    h3 { font-size:14px; font-weight:600; }
+    .app { height:100dvh; display:grid; grid-template-rows:auto auto minmax(180px,28vh) auto minmax(0,1fr); gap:10px; padding:14px 22px; }
+    .header,.toolbar,.title-row { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px 16px; }
+    .header { padding-bottom:10px; border-bottom:1px solid var(--line); }
+    .brand,.small { font-size:12px; color:var(--muted); }
+    .actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+    .score { font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums; }
+    .score strong { color:var(--ink); font-weight:500; }
+    .changed { color:var(--red); }
+    .schematic { position:relative; min-width:0; border:1px solid var(--line); border-radius:8px; background:radial-gradient(ellipse at 50% 52%,#21314e,#10182b 74%); overflow:hidden; }
+    #assembly { display:block; width:100%; height:100%; --wire:#88cbdc; }
+    .parts { position:absolute; inset:0; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); }
+    .part { position:relative; border:0; border-radius:0; background:transparent; padding:9px 5px; display:flex; flex-direction:column; align-items:center; justify-content:space-between; gap:8px; }
+    .part:hover { background:#a3c1ff0c; }
+    .part[aria-pressed="true"] { box-shadow:inset 0 -2px var(--cyan); background:#a3c1ff08; }
+    .part strong { font-size:14px; font-weight:500; }
+    .part small { font-size:11px; color:var(--muted); max-width:100%; overflow-wrap:anywhere; }
+    .tabs { display:flex; align-items:center; gap:18px; flex-wrap:wrap; border-bottom:1px solid var(--line); }
+    .tabs button { background:transparent; border:0; border-radius:0; padding:7px 0 10px; color:var(--muted); }
+    .tabs button[aria-selected="true"] { color:var(--ink); box-shadow:inset 0 -2px var(--cyan); }
+    .content { min-height:0; overflow:auto; padding:1px 3px 8px; scrollbar-color:#516785 var(--bg); }
+    [hidden] { display:none!important; }
+    .settings { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:15px; }
+    .setting { min-width:0; border-top:1px solid var(--line); padding-top:9px; }
+    .setting.is-selected { border-top-color:var(--cyan); }
+    dl { margin:10px 0 0; }
+    dt { font-size:12px; color:var(--muted); margin-top:11px; }
+    dd { margin:2px 0 0; overflow-wrap:anywhere; font-size:13px; }
+    .chips { display:flex; flex-wrap:wrap; gap:4px; margin-top:5px; }
+    .chips span { font:12px/1.6 Consolas,monospace; color:#d3e1f7; padding:1px 5px; background:#26344b; border-radius:3px; }
+    .stage-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:12px 20px; }
+    .stage { border-top:1px solid var(--line); padding-top:9px; min-width:0; }
+    .stage p,.stage li { color:var(--muted); font-size:13px; overflow-wrap:anywhere; margin:6px 0; }
+    .stage ul { margin:6px 0; padding-left:18px; }
+    .stage details { margin-top:8px; }
+    summary { cursor:pointer; color:#d4dff1; font-size:13px; }
+    .stage .source { font:11px/1.5 Consolas,monospace; color:#8da6c4; }
+    .charts { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:16px; }
+    .chart { min-width:0; }
+    .chart svg { display:block; width:100%; height:230px; }
+    .chart .small { margin-top:6px; }
+    .chart text { fill:var(--muted); font:12px 'Segoe UI','Malgun Gothic',sans-serif; }
+    .graph-dialog { color:var(--ink); background:#0e1728; border:1px solid #5c7293; border-radius:10px; padding:0; width:min(1100px,calc(100vw - 32px)); height:min(840px,calc(100dvh - 32px)); min-width:min(340px,calc(100vw - 24px)); min-height:240px; max-width:calc(100vw - 24px); max-height:calc(100dvh - 24px); resize:both; overflow:auto; }
+    .graph-dialog::backdrop { background:#080e1caa; }
+    .dialog-head { position:sticky; top:0; z-index:2; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:10px 16px; background:#19273e; border-bottom:1px solid var(--line); }
+    .graph-body { padding:12px 16px; }
+    .graph-controls { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:8px; }
+    .graph-controls button[aria-pressed="true"] { background:#344a6d; border-color:var(--cyan); }
+    .graph-viewport { height:clamp(220px,32dvh,340px); overflow:auto; border:1px solid var(--line); border-radius:8px; background:radial-gradient(ellipse at 45% 47%,#233451,#0d1529 78%); }
+    .stars { position:relative; transform-origin:top left; }
+    .graph-size { position:relative; overflow:hidden; margin:0 auto; }
+    #knowledge-lines { width:100%; height:100%; position:absolute; inset:0; pointer-events:none; }
+    .node { position:absolute; transform:translate(-50%,-50%); width:44px; height:44px; min-height:44px; padding:0; background:transparent; border:0; display:grid; place-items:center; }
+    .node:hover { background:transparent; }
+    .dot { width:12px; height:12px; border-radius:50%; background:radial-gradient(circle,#fff 0 24%,var(--node-color) 35%); box-shadow:0 0 7px var(--node-color),0 0 22px 5px color-mix(in srgb,var(--node-color) 45%,transparent); }
+    .node[aria-pressed="true"] .dot { outline:1px solid #e1edff; outline-offset:4px; }
+    .node.context { opacity:.38; }
+    .node.context:hover,.node.context[aria-pressed="true"] { opacity:1; }
+    .node { transform:translate(-50%,-50%) scale(var(--label-scale,1)); }
+    .stage-controls { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 12px; }
+    .stage-controls button[aria-pressed="true"] { color:#13233d; background:#d7e4ff; border-color:#d7e4ff; }
+    .node-links { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; }
+    .graph-legend { display:flex; gap:16px; color:var(--muted); font-size:12px; margin-top:10px; }
+    .graph-legend span::before { content:' '; display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--legend-color); box-shadow:0 0 8px var(--legend-color); margin-right:5px; }
+    .node-label { position:absolute; top:calc(50% + 12px); left:50%; transform:translateX(-50%); width:max-content; max-width:115px; font-size:12px; line-height:1.3; word-break:keep-all; text-shadow:0 1px 5px #080d18; }
+    .node-detail { padding:12px 0; border-top:1px solid var(--line); margin-top:12px; }
+    .node-detail p { margin-top:6px; overflow-wrap:anywhere; }
+    @media(max-width:1100px) { .app { padding:12px 16px; } .settings { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+    @media(max-width:700px) { .app { height:auto; min-height:100dvh; grid-template-rows:auto auto 210px auto auto; padding:10px; } .content { overflow:visible; } .settings { grid-template-columns:repeat(2,minmax(0,1fr)); } .charts { grid-template-columns:1fr; } .part strong { font-size:12px; } .part small { font-size:10px; } .node-label { max-width:88px; } }
+  </style>
+</head>
+<body>
+  <script id="preview-data" type="application/json">__BIKE_PIPELINE_PAYLOAD__</script>
+  <main class="app">
+    <header class="header">
+      <div class="actions">
+        <button id="open-graph" type="button" aria-haspopup="dialog">지식 그래프</button>
+        <div><div class="brand">BIKE SHARING / 로컬앱 미리보기</div><h1>실험 파이프라인</h1></div>
+      </div>
+      <a id="return-to-detail" href="/?competition=bike-sharing-demand">실험 상세로 돌아가기</a>
+    </header>
+    <section class="toolbar" aria-label="회차 정보">
+      <div class="actions"><strong id="trial-label"></strong><a id="best-link" hidden>베스트 회차 보기</a></div>
+      <div class="actions"><label class="design-picker small">설계도 시안 <select id="assembly-design"><option value="0">1 · 리액터</option><option value="1">2 · 기계 분해도</option><option value="2">3 · 의미형 장치</option></select></label><p class="score" id="scores"></p></div>
+    </section>
+    <section class="schematic" aria-label="다섯 부품으로 펼친 파이프라인">
+      <svg id="assembly" viewBox="0 0 1100 210" aria-hidden="true"></svg>
+      <nav class="parts" id="parts" aria-label="파이프라인 단계"></nav>
+    </section>
+    <nav class="tabs" role="tablist" aria-label="파이프라인 정보">
+      <button id="tab-settings" type="button" role="tab" aria-controls="panel-settings" aria-selected="true" data-tab="settings">구성 설정</button>
+      <button id="tab-stages" type="button" role="tab" aria-controls="panel-stages" aria-selected="false" data-tab="stages">실행 설명</button>
+      <button id="tab-data" type="button" role="tab" aria-controls="panel-data" aria-selected="false" data-tab="data">데이터 시각화</button>
+    </nav>
+    <section class="content">
+      <section id="panel-settings" role="tabpanel" aria-labelledby="tab-settings"><div class="settings" id="settings"></div></section>
+      <section id="panel-stages" role="tabpanel" aria-labelledby="tab-stages" hidden><div class="stage-grid" id="stages"></div></section>
+      <section id="panel-data" role="tabpanel" aria-labelledby="tab-data" hidden>
+        <p class="small" id="data-note"></p>
+        <div class="charts" id="charts"></div>
+      </section>
+    </section>
+  </main>
+  <dialog class="graph-dialog" id="graph" aria-labelledby="graph-title">
+    <header class="dialog-head"><div><h2 id="graph-title">Bike Sharing 지식 그래프</h2><span class="small">실험 기록에서 추출한 적용 지식 · 오른쪽 아래 모서리로 크기 조절</span></div><button id="close-graph" type="button" autofocus>닫기</button></header>
+    <div class="graph-body">
+      <div class="graph-controls" aria-label="지식 그래프 보기">
+        <button id="graph-related" type="button" aria-pressed="true">관련 가지만 보기</button>
+        <button id="graph-all" type="button" aria-pressed="false">전체 지식 보기</button>
+        <button id="graph-fit" type="button">화면에 맞춤</button>
+        <button id="graph-zoom-out" type="button" aria-label="그래프 축소">−</button>
+        <button id="graph-zoom-in" type="button" aria-label="그래프 확대">＋</button>
+        <span class="small" id="graph-count" aria-live="polite"></span>
+      </div>
+      <h2 id="graph-view-title">관련 가지만 보기</h2><p class="small" id="graph-scope"></p><nav id="graph-stages" class="stage-controls" aria-label="관련 지식을 볼 부품"></nav>
+      <div class="graph-viewport" id="graph-viewport"><div class="graph-size" id="graph-size"><div class="stars" id="stars"><svg id="knowledge-lines" aria-hidden="true"></svg></div></div></div>
+      <section class="node-detail" id="node-detail" aria-live="polite"></section><div class="graph-legend"><span style="--legend-color:#8de5da">실험 기록</span><span style="--legend-color:#94c4ff">코드 · 방법</span></div>
+    </div>
+  </dialog>
+  <script>
+  (() => {
+    'use strict';
+    const data = JSON.parse(document.getElementById('preview-data').textContent);
+    const colors = ['#8de5da','#ff9a9e','#b7aaff','#94c4ff','#ffd480'];
+    let selected = 0;
+    const number = value => typeof value === 'number' && Number.isFinite(value) ? value.toFixed(6) : '기록 없음';
+    const describe = value => value === undefined ? '기록 없음' : value === null ? 'None' : typeof value === 'object' ? JSON.stringify(value) : String(value);
+    function element(tag, text, className) {
+      const node = document.createElement(tag);
+      if (text !== undefined) node.textContent = text;
+      if (className) node.className = className;
+      return node;
+    }
+    function detailsFor(id) {
+      return data.groups.flatMap(group => group.stages).find(stage => stage.id === id)?.structured_details || {};
+    }
+    document.getElementById('trial-label').textContent = data.trial + (data.trial === data.best_trial ? ' · 저장된 베스트' : '');
+    document.getElementById('return-to-detail').href = '/?' + new URLSearchParams({competition:data.competition,preview_trial:data.trial});
+    document.getElementById('scores').textContent = data.metric + ' · ' + (data.objective === 'minimize' ? '낮을수록 좋음' : '높을수록 좋음') + ' / CV ' + number(data.cv) + ' / LB ' + number(data.lb);
+    if (data.best_trial && data.best_trial !== data.trial) {
+      const link = document.getElementById('best-link');
+      link.hidden = false;
+      link.href = '/_desktop/pipeline-preview?' + new URLSearchParams({competition:data.competition,trial:data.best_trial,view:'records'});
+    }
+    const load = detailsFor('data_load');
+    const split = detailsFor('data_split_cv');
+    const feature = detailsFor('feature_representation');
+    const model = detailsFor('model_definition');
+    const baseEstimator = data.model_params.estimator || {};
+    const weights = data.training_procedure.temporal_sample_weighting;
+    const rows = [
+      [['입력 파일',load.required_files],['타깃',load.target_column],['ID',load.id_column],['검증 분할',split]],
+      [['전처리',detailsFor('preprocessing').steps],['입력 피처',feature.final_feature_columns || []]],
+      [['모델',baseEstimator.type || model.estimator],['앙상블 설정',{n_estimators:data.model_params.n_estimators,max_samples:data.model_params.max_samples,bootstrap:data.model_params.bootstrap}],['모델 설정',baseEstimator.params || model.parameters]],
+      [['목표 변환',data.target_transform],['시간 가중치',weights],['모델 저장',detailsFor('model_checkpoint').checkpoint_path]],
+      [['평가 지표',data.metric],['기준 회차',data.baseline],['기준 CV',number(data.base_cv)],['선택 회차 CV',number(data.cv)],['후처리',data.postprocess],['제출 예측 열',detailsFor('test_inference_output').prediction_column]]
+    ];
+    function renderSettings() {
+      const host = document.getElementById('settings');
+      host.replaceChildren();
+      data.groups.forEach((group,index) => {
+        const card = element('section',undefined,'setting' + (index === selected ? ' is-selected' : ''));
+        card.append(element('h2',group.name));
+        const list = element('dl');
+        rows[index].forEach(([name,value]) => {
+          list.append(element('dt',name));
+          const output = element('dd');
+          if (name === '전처리' && Array.isArray(value)) {
+            value.forEach(step => {
+              const parameters = Object.entries(step.parameters || {}).map(([key,item]) => key + '=' + describe(item)).join(', ');
+              const operation = step.operation + (parameters ? '(' + parameters + ')' : '');
+              output.append(element('div',operation + ' → ' + (step.applies_to || '입력 피처')));
+            });
+          } else if (Array.isArray(value) && value.every(item => typeof item === 'string')) {
+            output.className = 'chips';
+            value.forEach(item => output.append(element('span',item)));
+          } else if (value && typeof value === 'object' && !Array.isArray(value)) {
+            Object.entries(value).forEach(([key,item]) => output.append(element('div',key + ' = ' + describe(item))));
+          } else {
+            output.textContent = describe(value);
+          }
+          if (name === '시간 가중치' && data.changed_stages.includes('training')) output.classList.add('changed');
+          list.append(output);
+        });
+        card.append(list); host.append(card);
+      });
+    }
+    function renderStages() {
+      const host = document.getElementById('stages');
+      host.replaceChildren();
+      data.groups[selected].stages.forEach(stage => {
+        const section = element('article',undefined,'stage');
+        const title = element('h3',stage.display_name || stage.name);
+        if (data.changed_stages.includes(stage.id)) title.classList.add('changed');
+        section.append(title,element('p',stage.role));
+        section.append(element('p','입력 · ' + (stage.inputs || []).join(', ')),element('p','출력 · ' + (stage.outputs || []).join(', ')));
+        if (stage.actual_applied?.length) {
+          const detail = element('details');
+          detail.append(element('summary','단계 설명 펼치기'));
+          const list = element('ul');
+          stage.actual_applied.forEach(text => list.append(element('li',text.replaceAll('`',''))));
+          detail.append(list); section.append(detail);
+        }
+        section.append(element('p',(stage.code_locations || []).join(' · '),'source'));
+        host.append(section);
+      });
+    }
+    const partNotes = ['데이터 · 검증 분할','전처리 · 입력 목록','모델 · 하이퍼파라미터','목표 변환 · 가중치','지표 · 제출 형식'];
+    const parts = document.getElementById('parts');
+    data.groups.forEach((group,index) => {
+      const button = element('button');
+      button.type = 'button'; button.className = 'part'; button.dataset.part = index;
+      button.setAttribute('aria-pressed',String(index === selected));
+      button.append(element('strong',group.name,group.changed?'changed':''),element('small',partNotes[index]));
+      button.addEventListener('click',() => {
+        selected=index;
+        parts.querySelectorAll('button').forEach((node,i) => node.setAttribute('aria-pressed',String(i===selected)));
+        renderSettings(); renderStages();renderAssembly();
+      });
+      parts.append(button);
+    });
+ const L=(x,y,a,b,c='bp-wire')=>`<path class="${c}" d="M${x},${y}L${a},${b}"/>`;
+ const P=(d,c='bp-wire',extra='')=>`<path class="${c}" d="${d}" ${extra}/>`;
+ const E=(x,y,rx,ry,op=1)=>`<ellipse class="bp-wire" cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" opacity="${op}"/>`;
+ const T=(x,y,s,c='',anchor='start')=>`<text x="${x}" y="${y}" class="${c}" text-anchor="${anchor}">${s}</text>`;
+ const dot=(x,y,r=2,color='var(--wire)')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${color}"/>`;
+ function ring(x,y,r,d=13){let s=E(x,y,19,r)+E(x+d,y,19,r,.5);for(let n=0;n<14;n++){let t=n*Math.PI/7;s+=L(x+19*Math.cos(t),y+r*Math.sin(t),x+d+19*Math.cos(t),y+r*Math.sin(t));}return s;}
+
+ function core(x,y,id,neural=false){let s=`<defs><radialGradient id="${id}-a"><stop offset="0" stop-color="#efffff" stop-opacity=".95"/><stop offset=".12" stop-color="#b8f5ff" stop-opacity=".75"/><stop offset=".34" stop-color="#6bdeee" stop-opacity=".22"/><stop offset="1" stop-color="#47cadd" stop-opacity="0"/></radialGradient><radialGradient id="${id}-b"><stop stop-color="#ffffff"/><stop offset=".48" stop-color="#d3fbff"/><stop offset="1" stop-color="#6dd6e8" stop-opacity=".2"/></radialGradient></defs><ellipse cx="${x}" cy="${y}" rx="${neural?125:108}" ry="${neural?117:143}" fill="url(#${id}-a)"/>`;
+  if(neural){s+=E(x,y,91,91)+E(x,y,92,34)+E(x,y,38,94);s+=`<ellipse class="bp-wire" cx="${x}" cy="${y}" rx="94" ry="37" transform="rotate(-48 ${x} ${y})"/><ellipse class="bp-wire" cx="${x}" cy="${y}" rx="94" ry="37" transform="rotate(48 ${x} ${y})"/>`;for(let n=0;n<12;n++){let a=n*Math.PI/6,b=a+Math.PI*2/3;s+=L(x+75*Math.cos(a),y+75*Math.sin(a),x+75*Math.cos(b),y+75*Math.sin(b),'bp-struct')+dot(x+75*Math.cos(a),y+75*Math.sin(a),3);}s+=P(`M${x-26} ${y+15}L${x} ${y-30}L${x+26} ${y+15}Z`);}
+  else{s+=ring(x-34,y,112,39)+E(x-34,y,13,65)+E(x+5,y,13,65);for(let n=0;n<18;n++){let a=n*Math.PI/9;s+=L(x-34+13*Math.cos(a),y+65*Math.sin(a),x-34+19*Math.cos(a),y+112*Math.sin(a));}for(let n=0;n<30;n++){let a=n*Math.PI/15;s+=P(`M${x+Math.cos(a)*25} ${y+Math.sin(a)*36}L${x+Math.cos(a)*38} ${y+Math.sin(a)*55}`,'bp-wire','opacity=".28"');}}
+  s+=`<ellipse cx="${x}" cy="${y}" rx="${neural?14:11}" ry="${neural?14:20}" fill="url(#${id}-b)"/>`;return s;
+ }
+ function reactorPart(x,y,i){let s='';
+  if(i===0){s+=ring(x-58,y,84,99)+E(x-58,y,13,65)+E(x+41,y,13,65);for(let n=0;n<6;n++){let a=-1.2+n*.45;s+=P(`M${x-46} ${y+73*Math.sin(a)}h74`,'bp-wire',`stroke-width="${n%2?3:1}" opacity=".6"`);}s+=E(x-78,y,19,84,.45);}
+  if(i===1){s+=E(x-70,y,13,84)+E(x-50,y,13,84,.5);s+=E(x-7,y,10,72)+E(x+10,y,10,72,.5)+E(x+51,y,8,61);for(let n=0;n<6;n++){let a=n*Math.PI/3;s+=L(x-70+13*Math.cos(a),y+84*Math.sin(a),x-50+13*Math.cos(a),y+84*Math.sin(a));}s+=L(x-70,y-27,x+51,y-27,'bp-struct')+L(x-70,y+27,x+51,y+27,'bp-struct');}
+  if(i===2)s+=core(x,y,'reactor-sun');
+  if(i===3){s+=E(x-64,y,18,94)+E(x-48,y,18,94,.45)+E(x+42,y,10,44)+E(x+66,y,10,44);for(let n=0;n<12;n++){let a=n*Math.PI/6;s+=L(x-48+18*Math.cos(a),y+94*Math.sin(a),x+42+10*Math.cos(a),y+44*Math.sin(a));}s+=L(x+42,y-44,x+66,y-44)+L(x+42,y+44,x+66,y+44);}
+  if(i===4){s+=E(x-47,y,12,48)+E(x-24,y,12,48)+E(x+25,y,8,19);for(let n=0;n<8;n++){let a=n*Math.PI/4;s+=L(x-24+12*Math.cos(a),y+48*Math.sin(a),x+25+8*Math.cos(a),y+19*Math.sin(a));}s+=L(x+25,y,x+82,y)+E(x+63,y,3,13)+E(x+82,y,3,7);}
+  return s;
+ }
+ function cog(x,y,r,teeth=12){let points=[];for(let n=0;n<teeth*4;n++){let a=n*Math.PI*2/(teeth*4),rad=n%4===1||n%4===2?r:r*.83;points.push(`${x+Math.cos(a)*rad},${y+Math.sin(a)*rad}`);}let s=P('M'+points.join('L')+'Z')+E(x,y,r*.55,r*.55)+E(x,y,r*.20,r*.20);for(let n=0;n<6;n++){let a=n*Math.PI/3;s+=L(x+Math.cos(a)*r*.22,y+Math.sin(a)*r*.22,x+Math.cos(a)*r*.52,y+Math.sin(a)*r*.52);}return s;}
+ function mechanismPart(x,y,i){let s='';
+  if(i===0){s+=P(`M${x-105} ${y-43}l55 -35 151 39v70l-54 37 -152 -40Z M${x-105} ${y-43}l152 40 54 -36 M${x+47} ${y-3}v71`);s+=P(`M${x-82} ${y-39}l34 -19 121 30 -34 21Z`);for(let n=0;n<7;n++)s+=P(`M${x-86+n*19} ${y-5+n*5}v43`);s+=P(`M${x-104} ${y+29}l-24 18 151 39 26 -18`);}
+  if(i===1){s+=P(`M${x-89} ${y-36}l43 -38 136 30v72l-42 37 -137 -30Z M${x-89} ${y-36}l137 30 42 -38 M${x+48} ${y-6}v71`);for(let n=0;n<5;n++)s+=P(`M${x-59+n*23} ${y-23+n*5}l22 -20v27l-22 20Z`);s+=L(x-109,y-4,x-89,y)+L(x+90,y+5,x+114,y+11)+E(x+118,y+12,4,13);}
+  if(i===2){s+=E(x,y,104,104)+E(x,y,89,89)+E(x,y,38,38)+E(x,y,15,15);for(let n=0;n<12;n++){let a=n*Math.PI/6,b=a+.30;s+=P(`M${x+Math.cos(a)*40} ${y+Math.sin(a)*40}Q${x+Math.cos(b)*104} ${y+Math.sin(b)*104} ${x+Math.cos(a+.46)*87} ${y+Math.sin(a+.46)*87}L${x+Math.cos(a+.3)*45} ${y+Math.sin(a+.3)*45}Z`);}s+=P(`M${x-64} ${y+103}v17h128v-17`);}
+  if(i===3){s+=cog(x-25,y+10,73)+cog(x+72,y-48,48,10);s+=P(`M${x-98} ${y+64}v33h161v-30 M${x-82} ${y+97}v14h139v-14`,'bp-struct');s+=E(x-25,y+10,8,8)+L(x-25,y+10,x+72,y-48,'bp-struct');}
+  if(i===4){s+=P(`M${x-82} ${y-63}l138 24 28 31v99l-140 -24 -26 -30Z M${x-82} ${y-63}l26 30 140 25 M${x-56} ${y-33}v100`);for(let n=0;n<4;n++)s+=P(`M${x-43} ${y-17+n*19}l103 18v10l-103 -18Z`);for(let n=0;n<5;n++)s+=L(x-39+n*24,y+72+n*4,x-39+n*24,y+92+n*4);s+=E(x+40,y+10,8,8);}
+  return s;
+ }
+ function semanticPart(x,y,i){let s='';
+  if(i===0){s+=E(x,y-72,78,27)+P(`M${x-78} ${y-72}V${y+72}A78 27 0 0 0 ${x+78} ${y+72}V${y-72}`);for(let n=0;n<3;n++)s+=P(`M${x-78} ${y-24+n*48}A78 27 0 0 0 ${x+78} ${y-24+n*48}`);s+=P(`M${x-60} ${y-82}Q${x} ${y-103} ${x+60} ${y-82}`,'bp-struct')+dot(x+49,y+16,3);}
+  if(i===1){s+=P(`M${x-100} ${y-70}l27 -17h161v145l-27 18h-161Z M${x-100} ${y-70}h161v146 M${x+61} ${y-70}l27 -17`);s+=T(x-73,y-37,'sin(t), cos(t)','bp-mono')+P(`M${x-20} ${y-20}l30 22 -30 22 -30 -22Z`)+L(x-20,y+24,x-20,y+45)+P(`M${x-57} ${y+45}h74v20h-74Z`)+T(x-20,y+60,'cyclic(t)','bp-mono','middle');s+=P(`M${x+10} ${y+2}h30v51H${x+17}`,'bp-struct');}
+  if(i===2)s+=core(x,y,'semantic-ai',true);
+  if(i===3){s+=cog(x-20,y+3,78)+cog(x+75,y-56,42,9);s+=P(`M${x-94} ${y+82}h162l-10 18h-143Z M${x-74} ${y+100}v12 M${x+37} ${y+100}v12`,'bp-struct');}
+  if(i===4){s+=P(`M${x-67} ${y-85}h106l31 31v141h-137Z M${x+39} ${y-85}v31h31 M${x-79} ${y-71}h-11v170h135v-12`);s+=L(x-47,y-43,x+20,y-43)+L(x-47,y-27,x+41,y-27);s+=P(`M${x-43} ${y-6}v50h91 M${x-34} ${y+32}l17 -10 20 3 18 -28 18 -4`);for(let n=0;n<2;n++)s+=P(`M${x-45} ${y+59+n*15}h8v8h-8Z M${x-27} ${y+63+n*15}h63`);}
+  return s;
+ }
+
+    let assemblyDesign=0;
+    function renderAssembly() {
+      const xs=[110,330,550,770,990];
+      const ys=assemblyDesign===1?[116,91,120,98,115]:[106,106,106,106,106];
+      const starY=ys.map((y,i)=>y+[4,-12,9,-9,6][i]);
+      let drawing='<defs><radialGradient id="assembly-star-glow"><stop stop-color="#b6d7ff" stop-opacity=".6"/><stop offset="1" stop-color="#94b9ff" stop-opacity="0"/></radialGradient><radialGradient id="assembly-red-glow"><stop stop-color="#ff9a9e" stop-opacity=".65"/><stop offset="1" stop-color="#ff9a9e" stop-opacity="0"/></radialGradient></defs>';
+      for(let i=0;i<65;i++)drawing+=`<circle cx="${(i*4691%10007)/10007*1100}" cy="${(i*i*121+i*733+293)%10009/10009*210}" r=".5" fill="#c9dcff" opacity=".25"/>`;
+      for(let i=0;i<4;i++)drawing+=`<line class="assembly-link" x1="${xs[i]}" y1="${starY[i]}" x2="${xs[i+1]}" y2="${starY[i+1]}" stroke="#a3b9e8" stroke-width=".8" opacity=".6"/>`;
+      xs.forEach((x,i)=>{
+        const part=assemblyDesign===0?reactorPart(0,0,i):assemblyDesign===1?mechanismPart(0,0,i):semanticPart(0,0,i);
+        drawing+=`<g class="${data.groups[i].changed?'assembly-changed':''}" transform="translate(${x} ${ys[i]}) scale(.48)">${part}</g>`;
+      });
+      xs.forEach((x,i)=>{
+        const changed=data.groups[i].changed;
+        drawing+=`<g class="assembly-star" data-stage="${i}" data-changed="${changed}"><circle cx="${x}" cy="${starY[i]}" r="19" fill="url(#${changed?'assembly-red-glow':'assembly-star-glow'})"/><circle cx="${x}" cy="${starY[i]}" r="4.5" fill="${changed?'#ff9a9e':'#b5b9ff'}"/><circle cx="${x}" cy="${starY[i]}" r="1.7" fill="#f5f7ff"/><circle class="star-selection" cx="${x}" cy="${starY[i]}" r="8" fill="none" stroke="#edf3ff" stroke-width=".65" opacity="${i===selected?1:0}"/></g>`;
+      });
+      const svg=document.getElementById('assembly');svg.dataset.design=assemblyDesign;svg.innerHTML=drawing;
+    }
+    document.getElementById('assembly-design').addEventListener('change',event=>{assemblyDesign=Number(event.target.value);renderAssembly();});
+    function setTab(name) {
+      document.querySelectorAll('[data-tab]').forEach(button => button.setAttribute('aria-selected',String(button.dataset.tab===name)));
+      ['settings','stages','data'].forEach(tab => { document.getElementById('panel-'+tab).hidden=tab!==name; });
+    }
+    document.querySelectorAll('[data-tab]').forEach(button => button.addEventListener('click',()=>setTab(button.dataset.tab)));
+    document.querySelector('.tabs').addEventListener('keydown',event => {
+      const tabs=[...document.querySelectorAll('[data-tab]')];
+      const index=tabs.indexOf(document.activeElement);
+      if(index<0||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+      event.preventDefault();
+      const next=event.key==='Home'?0:event.key==='End'?tabs.length-1:(index+(event.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;
+      tabs[next].click();tabs[next].focus();
+    });
+    function chart(title,values,labels,unit) {
+      const card=element('section',undefined,'chart');card.append(element('h2',title));
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      svg.setAttribute('role','img');svg.setAttribute('aria-label',title);card.append(svg);
+      function draw() {
+        const width=svg.clientWidth || 400,height=230,left=50,bottom=190,right=width-14,top=30;
+        svg.setAttribute('viewBox',`0 0 ${width} ${height}`);
+        const max=Math.max(1,...values.filter(Number.isFinite));
+        const step=(right-left)/values.length;
+        let shapes=`<text x="${left}" y="17">${unit}</text><path d="M${left} ${top}V${bottom}H${right}" fill="none" stroke="#536889"/>`;
+        for(let i=0;i<3;i++){const v=max*i/2,y=bottom-v/max*(bottom-top);shapes+=`<text x="${left-8}" y="${y+4}" text-anchor="end">${Math.round(v)}</text>`;}
+        values.forEach((v,i)=>{
+          if(!Number.isFinite(v))return;
+          const x=left+i*step+2,h=v/max*(bottom-top);
+          shapes+=`<rect x="${x}" y="${bottom-h}" width="${Math.max(1,step-4)}" height="${h}" fill="#81cbd8" opacity=".8"/>`;
+          if(values.length<=4||i%4===0)shapes+=`<text x="${x+step/2}" y="${bottom+23}" text-anchor="middle">${labels[i]}</text>`;
+        });
+        svg.innerHTML=shapes;
+      }
+      new ResizeObserver(draw).observe(svg);draw();return card;
+    }
+    const profile=data.profile;
+    document.getElementById('data-note').textContent=profile.message || profile.source+' / '+profile.rows.toLocaleString()+'행 · 제외 '+profile.excluded+'행';
+    if(profile.hourly) {
+      document.getElementById('charts').append(chart('시간대별 평균 대여량',profile.hourly,Array.from({length:24},(_,i)=>String(i)),'평균 count / 시간대'));
+      document.getElementById('charts').append(chart('근무일 여부별 평균 대여량',profile.workingday,['비근무일','근무일'],'평균 count'));
+    }
+    const graph=document.getElementById('graph');
+    const graphButton=document.getElementById('open-graph');
+    let graphMode='related',graphStage=0,graphScale=1,graphWidth=1100,graphHeight=480;
+    let selectedKnowledge=null,graphNodes=[];
+    const viewport=document.getElementById('graph-viewport');
+    const knowledge=data.knowledge;
+    const positions={target:[110,105],split:[380,90],features:[165,260],hour_cycle:[420,210],month_cycle:[340,370],impute:[130,410],scale:[550,400],estimator:[690,240],ensemble:[890,130],loss:[650,85],target_transform:[860,350],time_weight:[860,440],postprocess:[1000,245],metric:[1000,430]};
+    function selectNode(id) {
+      const node=knowledge.nodes.find(node=>node.id===id);
+      if(!node)return;
+      selectedKnowledge=id;
+      document.querySelectorAll('#stars .node').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.node===id)));
+      const detail=document.getElementById('node-detail');
+      detail.replaceChildren(element('p',(node.kind==='experiment'?'실험 기록':'코드 · 방법')+' · '+node.groups.map(i=>data.groups[i].name).join(' / '),'small'),element('h3',node.name),element('p',node.description),element('p','출처 · '+node.source,'small'));
+      const params=element('details');params.append(element('summary','적용값 확인'));
+      const list=element('dl');Object.entries(node.evidence).forEach(([key,value])=>list.append(element('dt',key),element('dd',describe(value))));params.append(list);detail.append(params);
+      const links=element('div',undefined,'node-links');
+      knowledge.edges.filter(edge=>edge.source===id||edge.target===id).forEach(edge=>{
+        const other=edge.source===id?edge.target:edge.source;
+        const connected=knowledge.nodes.find(node=>node.id===other);
+        const button=element('button',edge.label+' · '+connected.name);button.type='button';
+        button.addEventListener('click',()=>{
+          if(!graphNodes.some(node=>node.id===other)){graphStage=connected.groups[0];renderGraph(other);}else selectNode(other);
+        });links.append(button);
+      });
+      detail.append(links);
+      if(graphMode==='related') {
+        const all=element('button','전체 그래프에서 보기');all.id='show-node-in-full-graph';all.type='button';
+        all.addEventListener('click',()=>{graphMode='all';renderGraph(id);});detail.append(all);
+      }
+    }
+    function scaleGraph(fit=false) {
+      if(fit)graphScale=Math.min(viewport.clientWidth/graphWidth,viewport.clientHeight/graphHeight,1);
+      const stars=document.getElementById('stars');
+      stars.style.width=graphWidth+'px';stars.style.height=graphHeight+'px';stars.style.transform=`scale(${graphScale})`;
+      stars.style.setProperty('--label-scale',String(1/Math.min(1,graphScale)));
+      const size=document.getElementById('graph-size');size.style.width=graphWidth*graphScale+'px';size.style.height=graphHeight*graphScale+'px';
+    }
+    function renderGraph(preferred=null) {
+      graphNodes=knowledge.nodes.filter(node=>graphMode==='all'||node.groups.includes(graphStage));
+      const relatedPositions=graphNodes.length<=3?[[170,265],[550,175],[930,260]]:[[170,140],[550,105],[930,145],[280,350],[720,345],[940,350]];
+      const coords=new Map(graphNodes.map((node,i)=>[node.id,graphMode==='all'?(positions[node.id]||[120+i%4*270,120+Math.floor(i/4)*130]):relatedPositions[i]||[200+i%3*350,260+Math.floor(i/3)*110]]));
+      const host=document.getElementById('stars'),lines=document.getElementById('knowledge-lines');
+      host.querySelectorAll('.node').forEach(node=>node.remove());
+      lines.setAttribute('viewBox',`0 0 ${graphWidth} ${graphHeight}`);
+      let shapes='';
+      for(let i=0;i<170;i++)shapes+=`<circle cx="${(i*4691%10007)/10007*graphWidth}" cy="${(i*i*121+i*733+293)%10009/10009*graphHeight}" r=".65" fill="#c9dcff" opacity=".3"/>`;
+      knowledge.edges.filter(edge=>coords.has(edge.source)&&coords.has(edge.target)).forEach(edge=>{
+        const [x1,y1]=coords.get(edge.source),[x2,y2]=coords.get(edge.target);
+        const relevant=knowledge.nodes.find(node=>node.id===edge.source).groups.includes(graphStage)&&knowledge.nodes.find(node=>node.id===edge.target).groups.includes(graphStage);
+        shapes+=`<line data-source="${edge.source}" data-target="${edge.target}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#9bbce6" stroke-width="${relevant?1.8:1}" opacity="${relevant ? .85 : .3}"/>`;
+      });
+      lines.innerHTML=shapes;
+      graphNodes.forEach(node=>{
+        const button=element('button');button.type='button';
+        button.className='node'+(node.groups.includes(graphStage)?'':' context');button.dataset.node=node.id;button.title=node.name;
+        const [x,y]=coords.get(node.id);button.style.left=x+'px';button.style.top=y+'px';button.style.setProperty('--node-color',node.kind==='experiment'?'#8de5da':'#94c4ff');
+        button.append(element('i',undefined,'dot'),element('span',node.name,'node-label'));button.addEventListener('click',()=>selectNode(node.id));host.append(button);
+      });
+      const controls=document.getElementById('graph-stages');controls.replaceChildren();
+      data.groups.forEach((group,i)=>{
+        const button=element('button',group.name);button.type='button';button.dataset.graphStage=i;button.setAttribute('aria-pressed',String(i===graphStage));
+        button.addEventListener('click',()=>{
+          graphStage=i;selected=i;
+          parts.querySelectorAll('button').forEach((button,j)=>button.setAttribute('aria-pressed',String(j===selected)));
+          renderSettings();renderStages();renderAssembly();renderGraph();
+        });controls.append(button);
+      });
+      document.getElementById('graph-related').setAttribute('aria-pressed',String(graphMode==='related'));
+      document.getElementById('graph-all').setAttribute('aria-pressed',String(graphMode==='all'));
+      document.getElementById('graph-view-title').textContent=graphMode==='related'?'관련 가지만 보기':'적용된 지식 전체 보기';
+      document.getElementById('graph-count').textContent=graphNodes.length+'개 지식';
+      document.getElementById('graph-scope').textContent=graphMode==='related'?'선택한 부품에 적용된 지식과 연결 관계':'선택 회차에 적용된 지식 전체 · 선택한 부품의 지식과 연결은 더 밝게 표시';
+      const target=preferred||selectedKnowledge;
+      if(graphNodes.some(node=>node.id===target))selectNode(target);
+      else if(graphNodes.length)selectNode(graphNodes.find(node=>node.groups.includes(graphStage))?.id||graphNodes[0].id);
+      else document.getElementById('node-detail').replaceChildren(element('p','이 부품에서 추출할 수 있는 적용 지식이 아직 없습니다.'));
+      scaleGraph(true);viewport.scrollTo(0,0);
+    }
+    document.getElementById('graph-related').addEventListener('click',()=>{graphMode='related';renderGraph();});
+    document.getElementById('graph-all').addEventListener('click',()=>{graphMode='all';renderGraph();});
+    document.getElementById('graph-fit').addEventListener('click',()=>scaleGraph(true));
+    document.getElementById('graph-zoom-in').addEventListener('click',()=>{graphScale=Math.min(2,graphScale*1.3);scaleGraph();});
+    document.getElementById('graph-zoom-out').addEventListener('click',()=>{graphScale=Math.max(.15,graphScale/1.3);scaleGraph();});
+    graphButton.addEventListener('click',()=>{graphStage=selected;graphMode='related';graph.showModal();renderGraph();});
+    document.getElementById('close-graph').addEventListener('click',()=>graph.close());
+    graph.addEventListener('close',()=>graphButton.focus());
+    renderSettings();renderStages();renderAssembly();
+  })();
+  </script>
+</body>
+</html>

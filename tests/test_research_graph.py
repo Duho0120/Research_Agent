@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from kaggle_research_agent.graph.research_graph import run_graph_cycle
+from research_agent.graph.research_graph import run_graph_cycle
 
 
 class ResearchGraphTest(unittest.TestCase):
@@ -67,7 +67,7 @@ class ResearchGraphTest(unittest.TestCase):
             )
             (trial / "metrics.json").write_text(json.dumps({"cv_score": 0.72, "objective": "maximize"}), encoding="utf-8")
 
-            with patch("kaggle_research_agent.paths.project_root", return_value=root):
+            with patch("research_agent.paths.project_root", return_value=root):
                 result = run_graph_cycle("demo", "trial_001", create_job_request=False)
 
             self.assertEqual(result["status"], "completed")
@@ -76,6 +76,18 @@ class ResearchGraphTest(unittest.TestCase):
             self.assertIn("remembered", result["steps"])
             self.assertEqual("trial_001", result["memory"]["trial_id"])
             self.assertTrue((trial / "diagnosis.md").exists())
+            graph_state = json.loads((trial / "graph_state.json").read_text(encoding="utf-8"))
+            self.assertEqual("completed", graph_state["status"])
+            self.assertEqual("finalize", graph_state["last_completed_node"])
+            self.assertEqual("experiments/demo/trial_001/graph_state.json", result["graph_state_file"])
+            events = [
+                json.loads(line)
+                for line in (trial / "node_events.jsonl").read_text(encoding="utf-8").splitlines()
+            ]
+            self.assertEqual("plan_trial", events[0]["node"])
+            self.assertEqual("started", events[0]["event"])
+            self.assertEqual("finalize", events[-1]["node"])
+            self.assertEqual("completed", events[-1]["event"])
 
     def test_graph_cycle_creates_job_when_metrics_are_missing(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -95,13 +107,17 @@ class ResearchGraphTest(unittest.TestCase):
                 encoding="utf-8",
             )
 
-            with patch("kaggle_research_agent.paths.project_root", return_value=root):
+            with patch("research_agent.paths.project_root", return_value=root):
                 result = run_graph_cycle("demo", "trial_001", create_job_request=True)
 
             self.assertEqual(result["status"], "waiting_for_metrics")
             self.assertIn("execution_decided", result["steps"])
             self.assertIn("local_job_created", result["steps"])
             self.assertEqual("local", result["job"]["backend"])
+            graph_state = json.loads((trial / "graph_state.json").read_text(encoding="utf-8"))
+            self.assertEqual("waiting_for_metrics", graph_state["status"])
+            self.assertEqual("finalize", graph_state["last_completed_node"])
+            self.assertTrue((trial / "node_events.jsonl").exists())
 
     def test_graph_cycle_can_run_safe_execution_chain_when_requested(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -126,7 +142,7 @@ class ResearchGraphTest(unittest.TestCase):
             response_path = root / "mock_response.json"
             self._write_mock_code_response(response_path)
 
-            with patch("kaggle_research_agent.paths.project_root", return_value=root):
+            with patch("research_agent.paths.project_root", return_value=root):
                 result = run_graph_cycle(
                     "demo",
                     "trial_002",

@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from kaggle_research_agent.agents.policy_gate import (
+from research_agent.agents.policy_gate import (
     classify_local_failure,
     count_llm_calls_from_decision_log,
     decide_execution,
@@ -12,8 +12,8 @@ from kaggle_research_agent.agents.policy_gate import (
     log_llm_decision,
     should_call_llm,
 )
-from kaggle_research_agent.agents.memory import log_decision
-from kaggle_research_agent.policies import load_policy, select_model_for_call
+from research_agent.agents.memory import log_decision
+from research_agent.policies import load_policy, resolve_model_for_call, select_model_for_call
 
 
 class PolicyGateTest(unittest.TestCase):
@@ -35,6 +35,25 @@ class PolicyGateTest(unittest.TestCase):
         self.assertEqual("openai", low_cost["provider"])
         self.assertEqual("gpt-5.6-luna", low_cost["model"])
 
+    def test_low_cost_model_can_be_overridden_centrally_or_per_feature(self):
+        with patch.dict("os.environ", {"RESEARCH_AGENT_LOW_COST_MODEL": "central-low-cost"}, clear=False):
+            selected = resolve_model_for_call("experiment_question")
+        self.assertEqual("central-low-cost", selected["model"])
+
+        with patch.dict(
+            "os.environ",
+            {
+                "RESEARCH_AGENT_LOW_COST_MODEL": "central-low-cost",
+                "RESEARCH_AGENT_CHAT_MODEL": "chat-specific",
+            },
+            clear=False,
+        ):
+            selected = resolve_model_for_call(
+                "experiment_question",
+                model_env_var="RESEARCH_AGENT_CHAT_MODEL",
+            )
+        self.assertEqual("chat-specific", selected["model"])
+
     def test_decide_execution_chooses_local_run_when_safe(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -42,7 +61,7 @@ class PolicyGateTest(unittest.TestCase):
             trial.mkdir(parents=True)
             (trial / "config.yaml").write_text("model:\n  type: lightgbm\n", encoding="utf-8")
 
-            with patch("kaggle_research_agent.paths.project_root", return_value=root):
+            with patch("research_agent.paths.project_root", return_value=root):
                 result = decide_execution(
                     "demo",
                     "trial_001",
@@ -62,7 +81,7 @@ class PolicyGateTest(unittest.TestCase):
             (trial / "config.yaml").write_text("model:\n  type: lightgbm\n", encoding="utf-8")
             (trial / "local_run.log").write_text("STDERR:\nCUDA out of memory\n", encoding="utf-8")
 
-            with patch("kaggle_research_agent.paths.project_root", return_value=root):
+            with patch("research_agent.paths.project_root", return_value=root):
                 result = decide_execution("demo", "trial_001", run_now=True, command="python train.py")
 
             self.assertEqual(result["decision"], "ask_user")
@@ -87,7 +106,7 @@ class PolicyGateTest(unittest.TestCase):
                 encoding="utf-8",
             )
 
-            with patch("kaggle_research_agent.paths.project_root", return_value=root):
+            with patch("research_agent.paths.project_root", return_value=root):
                 result = decide_execution("demo", "trial_001", run_now=True, command="python train.py")
 
             self.assertEqual(result["decision"], "ask_user")
@@ -107,10 +126,22 @@ class PolicyGateTest(unittest.TestCase):
 
             self.assertEqual(result["failure_type"], "missing_dependency")
 
+    def test_classify_local_failure_detects_artifact_serialization(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "train.log"
+            path.write_text(
+                "returncode: 1\nTypeError: Object of type ufunc is not JSON serializable\n",
+                encoding="utf-8",
+            )
+
+            result = classify_local_failure(path, use_artifact=False)
+
+            self.assertEqual("artifact_serialization", result["failure_type"])
+
     def test_decide_human_review_requests_review_pack_from_diagnosis(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            with patch("kaggle_research_agent.paths.project_root", return_value=root):
+            with patch("research_agent.paths.project_root", return_value=root):
                 result = decide_human_review(
                     "demo",
                     "trial_001",
@@ -127,7 +158,7 @@ class PolicyGateTest(unittest.TestCase):
     def test_nonurgent_human_review_is_deferred_before_pipeline_maturity(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            with patch("kaggle_research_agent.paths.project_root", return_value=root):
+            with patch("research_agent.paths.project_root", return_value=root):
                 result = decide_human_review(
                     "demo",
                     "trial_001",
@@ -145,7 +176,7 @@ class PolicyGateTest(unittest.TestCase):
     def test_nonurgent_human_review_is_released_after_two_completed_trials(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            with patch("kaggle_research_agent.paths.project_root", return_value=root):
+            with patch("research_agent.paths.project_root", return_value=root):
                 result = decide_human_review(
                     "demo",
                     "trial_002",
@@ -165,7 +196,7 @@ class PolicyGateTest(unittest.TestCase):
             root = Path(tmp)
             readiness = self._readiness(completed_trial_count=3)
             readiness["pending_user_review"] = True
-            with patch("kaggle_research_agent.paths.project_root", return_value=root):
+            with patch("research_agent.paths.project_root", return_value=root):
                 result = decide_human_review(
                     "demo",
                     "trial_003",
@@ -183,7 +214,7 @@ class PolicyGateTest(unittest.TestCase):
     def test_leakage_review_bypasses_pipeline_maturity(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            with patch("kaggle_research_agent.paths.project_root", return_value=root):
+            with patch("research_agent.paths.project_root", return_value=root):
                 result = decide_human_review(
                     "demo",
                     "trial_001",
@@ -202,7 +233,7 @@ class PolicyGateTest(unittest.TestCase):
     def test_label_boundary_ambiguity_bypasses_pipeline_maturity(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            with patch("kaggle_research_agent.paths.project_root", return_value=root):
+            with patch("research_agent.paths.project_root", return_value=root):
                 result = decide_human_review(
                     "demo",
                     "trial_001",
@@ -220,7 +251,7 @@ class PolicyGateTest(unittest.TestCase):
     def test_safety_false_negative_bypasses_pipeline_maturity(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            with patch("kaggle_research_agent.paths.project_root", return_value=root):
+            with patch("research_agent.paths.project_root", return_value=root):
                 result = decide_human_review(
                     "demo",
                     "trial_001",
@@ -238,7 +269,7 @@ class PolicyGateTest(unittest.TestCase):
     def test_missing_metric_definition_bypasses_pipeline_maturity(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            with patch("kaggle_research_agent.paths.project_root", return_value=root):
+            with patch("research_agent.paths.project_root", return_value=root):
                 result = decide_human_review(
                     "demo",
                     "trial_001",
@@ -255,18 +286,37 @@ class PolicyGateTest(unittest.TestCase):
 
     def test_should_call_llm_respects_reason_and_budget(self):
         allowed = should_call_llm("human_review_needed", trial_llm_calls=0, strategy_calls_today=0)
-        blocked = should_call_llm("human_review_needed", trial_llm_calls=4, strategy_calls_today=0)
+        blocked = should_call_llm("human_review_needed", trial_llm_calls=10, strategy_calls_today=0)
         unnecessary = should_call_llm("parse_metrics", trial_llm_calls=0, strategy_calls_today=0)
 
         self.assertEqual(allowed["decision"], "call_llm")
         self.assertEqual(blocked["decision"], "skip_llm")
         self.assertEqual(unnecessary["decision"], "skip_llm")
 
+    def test_should_call_llm_allows_unlimited_daily_calls_when_daily_cap_is_null(self):
+        # max_strategy_calls_per_day: null in token_policy.yaml means no daily
+        # cap at all -- only the per-trial cap still applies.
+        policy = {
+            "max_llm_calls_per_trial": 6,
+            "max_strategy_calls_per_day": None,
+            "call_llm_when": ["human_review_needed"],
+        }
+        with patch("research_agent.agents.policy_gate.load_policy", return_value=policy):
+            far_over_old_cap = should_call_llm(
+                "human_review_needed", trial_llm_calls=0, strategy_calls_today=10_000
+            )
+            still_capped_per_trial = should_call_llm(
+                "human_review_needed", trial_llm_calls=10, strategy_calls_today=10_000
+            )
+
+        self.assertEqual(far_over_old_cap["decision"], "call_llm")
+        self.assertEqual(still_capped_per_trial["decision"], "skip_llm")
+
     def test_should_call_llm_counts_existing_decision_log_when_counts_omitted(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            with patch("kaggle_research_agent.paths.project_root", return_value=root):
-                for _ in range(4):
+            with patch("research_agent.paths.project_root", return_value=root):
+                for _ in range(10):
                     log_decision(
                         "demo",
                         "trial_001",
@@ -278,13 +328,13 @@ class PolicyGateTest(unittest.TestCase):
                 result = should_call_llm("human_review_needed", competition="demo", trial_id="trial_001")
 
         self.assertEqual(result["decision"], "skip_llm")
-        self.assertEqual(result["trial_llm_calls"], 4)
+        self.assertEqual(result["trial_llm_calls"], 10)
         self.assertEqual(result["counts_source"], "decision_log")
 
     def test_should_call_llm_manual_counts_override_decision_log_counts(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            with patch("kaggle_research_agent.paths.project_root", return_value=root):
+            with patch("research_agent.paths.project_root", return_value=root):
                 for _ in range(4):
                     log_decision(
                         "demo",
@@ -309,7 +359,7 @@ class PolicyGateTest(unittest.TestCase):
     def test_count_llm_calls_includes_code_writer_token_decisions(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            with patch("kaggle_research_agent.paths.project_root", return_value=root):
+            with patch("research_agent.paths.project_root", return_value=root):
                 log_decision(
                     "demo",
                     "trial_001",
@@ -332,10 +382,44 @@ class PolicyGateTest(unittest.TestCase):
         self.assertEqual(counts["trial_llm_calls"], 1)
         self.assertGreaterEqual(counts["strategy_calls_today"], 1)
 
+    def test_count_llm_calls_deduplicates_preflight_and_repeated_result_logs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with patch("research_agent.paths.project_root", return_value=root):
+                log_decision(
+                    "demo",
+                    "trial_001",
+                    decision_type="llm_call",
+                    decision="call_llm",
+                    reason="Planning preflight.",
+                    evidence={"llm_reason": "experiment_planning"},
+                )
+                result_evidence = {
+                    "token_decision": {"decision": "call_llm"},
+                    "token_usage": {
+                        "request_id": "resp_same_call",
+                        "call_type": "experiment_planning",
+                    },
+                }
+                for _ in range(2):
+                    log_decision(
+                        "demo",
+                        "trial_001",
+                        decision_type="demo_experiment_planning",
+                        decision="ready",
+                        reason="Planning completed.",
+                        evidence=result_evidence,
+                    )
+
+                counts = count_llm_calls_from_decision_log("demo", "trial_001")
+
+        self.assertEqual(counts["trial_llm_calls"], 1)
+        self.assertEqual(counts["strategy_calls_today"], 1)
+
     def test_log_llm_decision_records_token_policy_result(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            with patch("kaggle_research_agent.paths.project_root", return_value=root):
+            with patch("research_agent.paths.project_root", return_value=root):
                 result = log_llm_decision(
                     "demo",
                     "trial_001",
