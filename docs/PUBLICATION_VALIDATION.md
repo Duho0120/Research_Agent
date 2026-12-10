@@ -5,7 +5,7 @@ This is a publication of the existing development state, not a claim that every 
 - Application broad test attempt: 228 passed; stopped after five failures.
   Three mismatches (manual submission status/name and default model expectation) also reproduce in the original development checkout.
   Two CLI start tests pass in the original checkout but fail in the data-free snapshot; they are sensitive to local setup/fixture isolation.
-- Latest-feature focused suite: 113 passed; one paper result-bridge test required explicit Knowledge checkout configuration and was rerun separately.
+- Latest-feature focused suite: 114 passed after configuring the Knowledge checkout and its local virtual environment; the result-bridge integration test passed on rerun.
 - Isolated pipeline/constellation preview: 10 tests passed.
 - Knowledge broad suite: 710 passed, 2 skipped, 5 failed; stopped at the configured failure limit.
   Failures concern PDF acquisition/classification handoff and screening-value fixtures.
