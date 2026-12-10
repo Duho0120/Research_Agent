@@ -1,6 +1,12 @@
+> Public source snapshot: see [publication scope and Knowledge setup](docs/PUBLIC_SOURCE_SNAPSHOT.md). Private records and runtime credentials are not included.
+
 # Autonomous Kaggle Research Agent
 
 Starter implementation for a staged autonomous Kaggle research system.
+
+## Run your own instance
+
+To run the agent standalone with Docker — your own machine, your own API keys, no shared server or login — see [STANDALONE_DEPLOY.ko.md](STANDALONE_DEPLOY.ko.md).
 
 ## What is included
 
@@ -34,6 +40,11 @@ Completed:
 - `start-competition` combines inspection, project initialization, onboarding notes, data profiling, and the first `trial_001` plan.
 - `run-auto-loop` can run a bounded safe research loop across multiple trials with a no-improvement stop policy and submission disabled by default.
 - `run-graph-cycle` exposes the same conservative one-trial flow through a LangGraph `StateGraph` orchestration layer while keeping the existing Python tools as graph nodes.
+- `run-graph-cycle` now records LangGraph node observability artifacts for each trial: `graph_state.json` captures the latest graph checkpoint-like state, while `node_events.jsonl` records node started/completed/failed events.
+- Graph-backed demo runs also write `graph_rag_manifest.json/md`, tying the executed LangGraph nodes to the planning/coding RAG context packs and their retrieval manifests for easier audit and debugging.
+- File-based RAG groundwork is available through `build-retrieval-index` and `retrieve-documents`: competition docs, memory logs, trial metrics, pipeline structures, and user-facing trial summaries can be indexed into `memory/<competition>/document_index.jsonl`.
+- Planner/coder LLM calls now have a RAG context-pack path: demo planning writes `context_pack_experiment_planning.*`, while workspace coding handoff writes `context_pack_workspace_code_writing.*` and `retrieval_manifest_workspace_code_writing.json` so later prompts can cite retrieved evidence instead of relying on raw file dumps.
+- Sequential trials now separate the best/base trial from the active improvement axis: if an active axis has fewer than three failed attempts, the next plan starts from the best/base code but keeps refining that same axis, and planning RAG is skipped in favor of compact decision context.
 - Policy files under `configs/policies/` control token use, execution decisions, and human-review decisions.
 - Research Operating Protocol now provides a small domain-neutral flow: current state, evidence, issues, candidate actions, constraints, user questions, and execution plan are written before code-oriented follow-up. Competition-specific checks are opt-in.
 - Execution Profile provides a competition-neutral contract for an external project root, Python runtime, test/train/predict commands, expected artifacts, and allowed/forbidden write scope. Validation does not execute the project.
@@ -48,12 +59,15 @@ Completed:
 - `run-workspace-code-writer` applies mock/API code-writer file updates under the external `project_root` only when every changed path is project-root-relative, allowed by `allowed_write_paths`, and outside forbidden metric/submission artifacts.
 - `run-workspace-after-coding` requires an accepted workspace coding result, then re-enters the existing workspace pipeline, metrics collection, and result-cycle flow; without `--run-now` it records only the planned execution.
 - `demo-one-cycle` provides the two-week demo path for F-01/F-02/F-03/F-04/F-06 only: rule-based context loading, LLM/mock experiment planning, LLM/mock code writing, local execution, and file-based result recording without F-05 self-improvement, Human Review, submission, approval UI, or SQLite.
+- `demo-graph-cycle` runs the same F-01/F-02/F-03/F-04/F-06 one-cycle demo through a LangGraph node flow (`load_context -> plan_experiment -> write_code -> run_local -> collect_metrics -> record_result -> finalize`) while preserving the existing demo artifacts.
+- `demo-graph-auto-loop` runs a bounded multi-trial demo loop on top of `demo-graph-cycle`, rebuilds the retrieval index between trials, tracks `demo_best_trial.json`, and stops when the configured no-improvement threshold is reached.
 - Demo observability is CMD-only for now: `demo-one-cycle --show-progress` prints live stage messages, while `watch-demo-cycle` reads `agent_status.json` and `agent_events.jsonl` to show whether the demo agent is running, blocked, planned, or completed.
 - Trial artifact organization now writes a user-facing `user_view/` folder with Korean summary, plan, pipeline-structure, code-pipeline, result files, and copied changed code; it also mirrors that compact view into `runs/<competition>/<trial>/` for SFTP/file-browser users while debug/API payloads move into `debug/` and machine-facing JSON records move into `internal/`.
 - Each organized trial now writes `internal/pipeline_structure.json` plus `02_pipeline_structure.ko.md`, so the executable `.py` pipeline remains the source of truth while users and later coding handoffs can read a notebook-like stage map.
-- `demo-guide` provides a demo-only interactive CMD flow that lists registered experiments, guides new workspace creation, asks the user to place manual data files, and then starts the one-cycle demo path when OpenAI API execution is explicitly confirmed.
+- `demo-guide` provides a demo-only interactive CMD flow that lists registered experiments, guides new workspace creation, asks the user to place manual data files, and then starts the LangGraph/RAG-backed one-cycle demo path when OpenAI API execution is explicitly confirmed.
 - Demo guide execution uses the OpenAI Responses API with `OPENAI_API_KEY` and overrides the one-cycle provider/model to `openai` / `gpt-5.5`; low-cost policy calls remain on OpenAI `gpt-5.6-luna`.
 - Demo guide can start from a competition URL. It attempts a lightweight page read and infers simple defaults such as Kaggle slug/platform; when the page is unreadable or dynamic, it now asks for only one optional `source_summary` instead of several separate problem/data/submission/evaluation/rule prompts. That summary is saved to `source_materials.md/json`, `overview.md`, `data_notes.md`, and `metric.md`, then included in the one-cycle planning context.
+- DB/UI/message integration is planned as an additive state and retrieval layer; the design is tracked in `docs/DB_UI_MESSAGE_ARCHITECTURE.ko.md`.
 - The policy gate records local/Colab/wait/ask_user execution decisions and LLM call/skip decisions in `decision_log.jsonl`.
 - Human Review now has a closed feedback loop: `request-review` creates a review pack, `record-feedback` updates that pack, and `plan-next` can use recent user feedback.
 - Failed local runs now write `local_failure.json/md`, and the execution policy gate uses that structured artifact before falling back to raw log pattern matching.
@@ -103,6 +117,9 @@ start-competition / init
   -> run after validation
   -> run safe execution chain
   -> optionally run safe execution chain inside cycle / run-graph-cycle
+  -> record LangGraph node state/events for graph-run observability
+  -> build retrieval index / retrieve evidence documents
+  -> build planner/coder context packs before high-cost LLM calls
   -> apply patch plan
   -> prepare submission manifest
   -> submit after approval and leaderboard evidence
@@ -114,7 +131,7 @@ two-week demo path:
     -> ask for pasted source notes when URL content is unavailable
     -> guide new experiment metadata input
     -> create demo workspace and wait for manual data placement
-    -> start the one-cycle demo run with OpenAI API after explicit confirmation
+    -> start the LangGraph/RAG-backed one-cycle demo run with OpenAI API after explicit confirmation
   demo-one-cycle
     -> load context from Execution Profile and file memory
     -> create one experiment plan through mock/API LLM
@@ -122,6 +139,14 @@ two-week demo path:
     -> optionally run local test/train/predict with --run-now
     -> collect metrics and write demo result record
     -> organize trial artifacts into README / debug / internal
+  demo-graph-cycle
+    -> execute the same one-cycle demo as LangGraph nodes
+    -> retrieve file-based RAG context packs before planner/coder LLM calls
+    -> write graph_state.json and node_events.jsonl for node-level control visibility
+  demo-graph-auto-loop
+    -> repeat demo-graph-cycle for trial_001, trial_002, ...
+    -> rebuild RAG document index between trials
+    -> record demo_best_trial and loop summary under memory/<competition>/
   watch-demo-cycle
     -> read agent_status.json and agent_events.jsonl
     -> print current stage/progress/recent events in CMD
@@ -135,7 +160,10 @@ Still pending:
 - Automatic submission policy beyond `never` / `prepare_only`.
 - Real-world validation of the code-writer API path with a live key and a deliberately small approved patch.
 - Full LangGraph auto-loop replacement; the current graph command covers the one-trial cycle first.
-- SQLite remains postponed; current demo/state artifacts are intentionally file-based (`json`, `jsonl`, `md`) so they are easy to inspect and can be migrated later if needed.
+- Full SQLite integration remains staged; the minimal `state_db` storage layer is available, while current demo/state artifacts remain file-based (`json`, `jsonl`, `md`) so they are easy to inspect and can be synchronized into SQLite incrementally.
+- `sync-state-db` can rebuild `memory/research_agent.sqlite3` from existing file-based competition, trial, artifact, token, and submission records.
+- `list-experiments`, `show-experiment`, and `show-trial` provide UI-ready state summaries from SQLite, with optional `--json` output for later dashboard or messenger integration.
+- Demo and workspace result completion now run best-effort SQLite sync automatically; manual `--sync` remains useful for rebuilding or backfilling older file-based records.
 
 Latest verified baseline:
 
@@ -209,38 +237,38 @@ Machine-readable policy files live under `configs/policies/`:
 - `research_operating_policy.yaml`
 - `model_policy.yaml`
 
-The first rule-based policy gate is implemented in `kaggle_research_agent/agents/policy_gate.py`, and review pack creation is implemented in `kaggle_research_agent/agents/review_pack.py`.
+The first rule-based policy gate is implemented in `research_agent/agents/policy_gate.py`, and review pack creation is implemented in `research_agent/agents/review_pack.py`.
 
 Useful policy commands:
 
 ```powershell
-python -B -m kaggle_research_agent.cli decide-llm --competition demo --trial trial_001 --reason human_review_needed
-python -B -m kaggle_research_agent.cli request-review --competition demo --trial trial_001
-python -B -m kaggle_research_agent.cli research-protocol --competition demo --trial trial_001 --next-trial trial_002
-python -B -m kaggle_research_agent.cli prepare-workspace --competition my_workspace --source-path "C:\path\to\project" --topic "Research objective"
-python -B -m kaggle_research_agent.cli prepare-workspace --competition titanic_demo --topic "Titanic survival prediction" --platform kaggle --metric accuracy --objective maximize --create-workspace --target-column Survived --id-column PassengerId --required-data-file train.csv --required-data-file test.csv --required-data-file gender_submission.csv
-python -B -m kaggle_research_agent.cli validate-execution-profile --competition demo
-python -B -m kaggle_research_agent.cli run-workspace-pipeline --competition demo --trial trial_001
-python -B -m kaggle_research_agent.cli run-workspace-pipeline --competition demo --trial trial_001 --run-now
-python -B -m kaggle_research_agent.cli collect-workspace-metrics --competition demo --trial trial_001
-python -B -m kaggle_research_agent.cli process-workspace-result --competition demo --trial trial_001
-python -B -m kaggle_research_agent.cli plan-next-workspace-trial --competition demo --source-trial trial_001 --next-trial trial_002
-python -B -m kaggle_research_agent.cli prepare-workspace-handoff --competition demo --trial trial_002
-python -B -m kaggle_research_agent.cli run-workspace-code-writer --competition demo --trial trial_002 --mock-response-file mock_response.json
-python -B -m kaggle_research_agent.cli run-workspace-after-coding --competition demo --trial trial_002 --run-now
-python -B -m kaggle_research_agent.cli demo-one-cycle --competition demo --trial trial_001 --mock-plan-file mock_plan_response.json --mock-response-file mock_code_response.json --run-now --show-progress
-python -B -m kaggle_research_agent.cli demo-guide
-python -B -m kaggle_research_agent.cli watch-demo-cycle --competition demo --trial trial_001
-python -B -m kaggle_research_agent.cli watch-demo-cycle --competition demo --trial trial_001 --follow
-python -B -m kaggle_research_agent.cli organize-trial-artifacts --competition demo --trial trial_001
-python -B -m kaggle_research_agent.cli plan-improvement --competition demo --trial trial_001
-python -B -m kaggle_research_agent.cli advise-models --competition demo --trial trial_001
+python -B -m research_agent.cli decide-llm --competition demo --trial trial_001 --reason human_review_needed
+python -B -m research_agent.cli request-review --competition demo --trial trial_001
+python -B -m research_agent.cli research-protocol --competition demo --trial trial_001 --next-trial trial_002
+python -B -m research_agent.cli prepare-workspace --competition my_workspace --source-path "C:\path\to\project" --topic "Research objective"
+python -B -m research_agent.cli prepare-workspace --competition titanic_demo --topic "Titanic survival prediction" --platform kaggle --metric accuracy --objective maximize --create-workspace --target-column Survived --id-column PassengerId --required-data-file train.csv --required-data-file test.csv --required-data-file gender_submission.csv
+python -B -m research_agent.cli validate-execution-profile --competition demo
+python -B -m research_agent.cli run-workspace-pipeline --competition demo --trial trial_001
+python -B -m research_agent.cli run-workspace-pipeline --competition demo --trial trial_001 --run-now
+python -B -m research_agent.cli collect-workspace-metrics --competition demo --trial trial_001
+python -B -m research_agent.cli process-workspace-result --competition demo --trial trial_001
+python -B -m research_agent.cli plan-next-workspace-trial --competition demo --source-trial trial_001 --next-trial trial_002
+python -B -m research_agent.cli prepare-workspace-handoff --competition demo --trial trial_002
+python -B -m research_agent.cli run-workspace-code-writer --competition demo --trial trial_002 --mock-response-file mock_response.json
+python -B -m research_agent.cli run-workspace-after-coding --competition demo --trial trial_002 --run-now
+python -B -m research_agent.cli demo-one-cycle --competition demo --trial trial_001 --mock-plan-file mock_plan_response.json --mock-response-file mock_code_response.json --run-now --show-progress
+python -B -m research_agent.cli demo-guide
+python -B -m research_agent.cli watch-demo-cycle --competition demo --trial trial_001
+python -B -m research_agent.cli watch-demo-cycle --competition demo --trial trial_001 --follow
+python -B -m research_agent.cli organize-trial-artifacts --competition demo --trial trial_001
+python -B -m research_agent.cli plan-improvement --competition demo --trial trial_001
+python -B -m research_agent.cli advise-models --competition demo --trial trial_001
 ```
 
 Korean CMD/PowerShell demo output:
 
 ```bat
-cd /d C:\Users\ASUS\Desktop\Research_Agent
+cd /d C:\Users\USER\Desktop\Research_Agent
 set OPENAI_API_KEY=your_api_key_here
 python -m research_agent.cli demo-guide
 ```
@@ -250,7 +278,7 @@ Legacy package path still works:
 ```powershell
 chcp 65001
 $env:PYTHONUTF8="1"
-python -m kaggle_research_agent.cli demo-guide
+python -m research_agent.cli demo-guide
 ```
 
 For non-demo commands, use the neutral module path as well:
@@ -268,7 +296,7 @@ If Korean text still looks broken, use Windows Terminal or PowerShell 7 and choo
 Human feedback closes the review loop:
 
 ```powershell
-python -B -m kaggle_research_agent.cli record-feedback --competition demo --trial trial_001 --topic validation --question "Is this split appropriate?" --feedback "Use group split before large model changes." --decision change_validation --follow-up-action "Plan a validation review trial"
+python -B -m research_agent.cli record-feedback --competition demo --trial trial_001 --topic validation --question "Is this split appropriate?" --feedback "Use group split before large model changes." --decision change_validation --follow-up-action "Plan a validation review trial"
 ```
 
 This writes `user_feedback.jsonl`, updates `review_pack/manifest.json` to `feedback_recorded`, writes `review_pack/human_feedback.md/json`, and logs a `human_feedback` decision with `user_input_used=true`.
@@ -276,39 +304,39 @@ This writes `user_feedback.jsonl`, updates `review_pack/manifest.json` to `feedb
 ## Quick start
 
 ```powershell
-python -m kaggle_research_agent.cli init --competition playground
-python -m kaggle_research_agent.cli plan --competition playground
-python -m kaggle_research_agent.cli create-job --competition playground --trial trial_001
+python -m research_agent.cli init --competition playground
+python -m research_agent.cli plan --competition playground
+python -m research_agent.cli create-job --competition playground --trial trial_001
 ```
 
 Or run the conservative one-trial cycle:
 
 ```powershell
-python -m kaggle_research_agent.cli cycle --competition playground --trial trial_001
+python -m research_agent.cli cycle --competition playground --trial trial_001
 ```
 
 Or run the same one-trial cycle through the LangGraph orchestration layer:
 
 ```powershell
-python -m kaggle_research_agent.cli run-graph-cycle --competition playground --trial trial_001
+python -m research_agent.cli run-graph-cycle --competition playground --trial trial_001
 ```
 
 By default, jobs are local jobs. Use Colab only when you explicitly need it:
 
 ```powershell
-python -m kaggle_research_agent.cli create-job --competition playground --trial trial_001 --backend colab
+python -m research_agent.cli create-job --competition playground --trial trial_001 --backend colab
 ```
 
 If the trial can run locally, execute it directly:
 
 ```powershell
-python -m kaggle_research_agent.cli run-local --competition playground --trial trial_001 --run-command "python train.py --config experiments/playground/trial_001/config.yaml --output experiments/playground/trial_001"
+python -m research_agent.cli run-local --competition playground --trial trial_001 --run-command "python train.py --config experiments/playground/trial_001/config.yaml --output experiments/playground/trial_001"
 ```
 
 Or plan, validate, run locally, evaluate, and remember in one cycle:
 
 ```powershell
-python -m kaggle_research_agent.cli cycle --competition playground --trial trial_001 --run-now --run-command "python train.py --config experiments/playground/trial_001/config.yaml --output experiments/playground/trial_001"
+python -m research_agent.cli cycle --competition playground --trial trial_001 --run-now --run-command "python train.py --config experiments/playground/trial_001/config.yaml --output experiments/playground/trial_001"
 ```
 
 After training in Colab, place `metrics.json` and optional `submission.csv` under:
@@ -320,14 +348,14 @@ experiments/playground/trial_001/
 Then evaluate and update memory:
 
 ```powershell
-python -m kaggle_research_agent.cli evaluate --competition playground --trial trial_001
-python -m kaggle_research_agent.cli remember --competition playground --trial trial_001
+python -m research_agent.cli evaluate --competition playground --trial trial_001
+python -m research_agent.cli remember --competition playground --trial trial_001
 ```
 
 If you need a custom Colab command:
 
 ```powershell
-python -m kaggle_research_agent.cli create-job --competition playground --trial trial_001 --run-command "python train.py --config experiments/playground/trial_001/config.yaml"
+python -m research_agent.cli create-job --competition playground --trial trial_001 --run-command "python train.py --config experiments/playground/trial_001/config.yaml"
 ```
 
 ## Research loop core dry-run
@@ -335,7 +363,7 @@ python -m kaggle_research_agent.cli create-job --competition playground --trial 
 Inspect a Kaggle competition link or slug before starting work:
 
 ```powershell
-python -B -m kaggle_research_agent.cli inspect-competition --competition https://www.kaggle.com/competitions/titanic
+python -B -m research_agent.cli inspect-competition --competition https://www.kaggle.com/competitions/titanic
 ```
 
 This writes:
@@ -348,7 +376,7 @@ competitions/<competition_slug>/competition_inspection.json
 Start a competition workspace from a Kaggle link or slug:
 
 ```powershell
-python -B -m kaggle_research_agent.cli start-competition --competition https://www.kaggle.com/competitions/titanic --metric accuracy --objective maximize
+python -B -m research_agent.cli start-competition --competition https://www.kaggle.com/competitions/titanic --metric accuracy --objective maximize
 ```
 
 This runs inspection, initializes the competition workspace, writes onboarding notes, and creates the first `trial_001` plan/config.
@@ -356,7 +384,7 @@ This runs inspection, initializes the competition workspace, writes onboarding n
 Profile local competition data after downloading files into `data/<competition>/`:
 
 ```powershell
-python -B -m kaggle_research_agent.cli profile-data --competition titanic
+python -B -m research_agent.cli profile-data --competition titanic
 ```
 
 This writes:
@@ -369,7 +397,7 @@ competitions/<competition>/data_profile.json
 Generate the first local baseline pipeline from the data profile:
 
 ```powershell
-python -B -m kaggle_research_agent.cli generate-baseline --competition titanic --trial trial_001
+python -B -m research_agent.cli generate-baseline --competition titanic --trial trial_001
 ```
 
 Then run the generated command from `baseline_pipeline.json` or `baseline_plan.md` to create `metrics.json` and `submission.csv`.
@@ -377,52 +405,52 @@ Then run the generated command from `baseline_pipeline.json` or `baseline_plan.m
 Diagnose a completed trial:
 
 ```powershell
-python -B -m kaggle_research_agent.cli diagnose --competition demo --trial trial_001
+python -B -m research_agent.cli diagnose --competition demo --trial trial_001
 ```
 
 Run the conservative cycle on a completed trial to evaluate, diagnose, record a decision log, and remember:
 
 ```powershell
-python -B -m kaggle_research_agent.cli cycle --competition demo --trial trial_001 --no-job
+python -B -m research_agent.cli cycle --competition demo --trial trial_001 --no-job
 ```
 
 Create a user review request when the diagnosis needs human input:
 
 ```powershell
-python -B -m kaggle_research_agent.cli request-review --competition demo --trial trial_001
+python -B -m research_agent.cli request-review --competition demo --trial trial_001
 ```
 
 Record user feedback:
 
 ```powershell
-python -B -m kaggle_research_agent.cli record-feedback --competition demo --trial trial_001 --topic validation --question "Is this split appropriate?" --feedback "Use group split before large model changes." --decision change_validation --follow-up-action "Plan a validation review trial"
+python -B -m research_agent.cli record-feedback --competition demo --trial trial_001 --topic validation --question "Is this split appropriate?" --feedback "Use group split before large model changes." --decision change_validation --follow-up-action "Plan a validation review trial"
 ```
 
 Record a manual submission result without calling Kaggle:
 
 ```powershell
-python -B -m kaggle_research_agent.cli record-submission --competition demo --trial trial_001 --version-name demo_trial_001_baseline_v01 --submission-file experiments/demo/trial_001/submission.csv --cv-score 0.83 --previous-lb-score 0.80 --previous-rank 120 --submitted-lb-score 0.84 --submitted-rank 90 --objective maximize --notes "Manual leaderboard entry"
+python -B -m research_agent.cli record-submission --competition demo --trial trial_001 --version-name demo_trial_001_baseline_v01 --submission-file experiments/demo/trial_001/submission.csv --cv-score 0.83 --previous-lb-score 0.80 --previous-rank 120 --submitted-lb-score 0.84 --submitted-rank 90 --objective maximize --notes "Manual leaderboard entry"
 ```
 
 Prepare a submission manifest before any real leaderboard action. This is the safe approval gate and does not update `submission_log.jsonl`, `VERSION.md`, or `BEST_MARKER.md`.
 
 ```powershell
-python -B -m kaggle_research_agent.cli prepare-submission --competition demo --trial trial_001 --version-name demo_trial_001_v01 --submission-file experiments/demo/trial_001/submission.csv --objective maximize --notes "Ready for approval"
+python -B -m research_agent.cli prepare-submission --competition demo --trial trial_001 --version-name demo_trial_001_v01 --submission-file experiments/demo/trial_001/submission.csv --objective maximize --notes "Ready for approval"
 ```
 
 Run the submission workflow for a trial. Without `--submit-command`, this records a submission run and preserves the before/after leaderboard evidence; with command hooks, it can also execute external Kaggle CLI/API wrappers later.
 
 ```powershell
-python -B -m kaggle_research_agent.cli submit-trial --competition demo --trial trial_001 --version-name demo_trial_001_v01 --submission-file experiments/demo/trial_001/submission.csv --before-score 0.80 --before-rank 120 --after-score 0.84 --after-rank 90 --objective maximize --notes "Manual leaderboard entry"
+python -B -m research_agent.cli submit-trial --competition demo --trial trial_001 --version-name demo_trial_001_v01 --submission-file experiments/demo/trial_001/submission.csv --before-score 0.80 --before-rank 120 --after-score 0.84 --after-rank 90 --objective maximize --notes "Manual leaderboard entry"
 ```
 
 Run the submission workflow with the Kaggle CLI adapter after approving the manifest:
 
 ```powershell
-python -B -m kaggle_research_agent.cli submit-trial --competition demo --trial trial_001 --version-name demo_trial_001_v01 --submission-file experiments/demo/trial_001/submission.csv --kaggle-competition-slug demo-competition --kaggle-team-name "my team" --kaggle-message "demo_trial_001_v01" --poll-leaderboard --poll-attempts 5 --poll-interval-seconds 30 --objective maximize --notes "Kaggle CLI submission"
+python -B -m research_agent.cli submit-trial --competition demo --trial trial_001 --version-name demo_trial_001_v01 --submission-file experiments/demo/trial_001/submission.csv --kaggle-competition-slug demo-competition --kaggle-team-name "my team" --kaggle-message "demo_trial_001_v01" --poll-leaderboard --poll-attempts 5 --poll-interval-seconds 30 --objective maximize --notes "Kaggle CLI submission"
 ```
 
-The Kaggle CLI adapter lives under `kaggle_research_agent/integrations/kaggle_cli.py`. It exposes structured helpers for:
+The Kaggle CLI adapter lives under `research_agent/integrations/kaggle_cli.py`. It exposes structured helpers for:
 
 ```text
 check_cli_available
@@ -436,127 +464,127 @@ poll_leaderboard
 Research Planner low-level command: plan the next experiment from the latest diagnosis and submission evidence.
 
 ```powershell
-python -B -m kaggle_research_agent.cli plan-next --competition demo --source-trial trial_001 --next-trial trial_002
+python -B -m research_agent.cli plan-next --competition demo --source-trial trial_001 --next-trial trial_002
 ```
 
 Research Planner low-level command: prepare an executable code/config patch plan for that next experiment.
 
 ```powershell
-python -B -m kaggle_research_agent.cli prepare-patch --competition demo --source-trial trial_001 --next-trial trial_002
+python -B -m research_agent.cli prepare-patch --competition demo --source-trial trial_001 --next-trial trial_002
 ```
 
 Validate a prepared patch plan before applying it:
 
 ```powershell
-python -B -m kaggle_research_agent.cli validate-patch --competition demo --trial trial_002
+python -B -m research_agent.cli validate-patch --competition demo --trial trial_002
 ```
 
 If the patch plan intentionally changes a protected or expensive area that requires approval:
 
 ```powershell
-python -B -m kaggle_research_agent.cli validate-patch --competition demo --trial trial_002 --user-approved
+python -B -m research_agent.cli validate-patch --competition demo --trial trial_002 --user-approved
 ```
 
 Prepare a coding-agent handoff request from a validated patch plan:
 
 ```powershell
-python -B -m kaggle_research_agent.cli prepare-handoff --competition demo --trial trial_002
+python -B -m research_agent.cli prepare-handoff --competition demo --trial trial_002
 ```
 
 Create a dry-run coding result without calling an external coding API:
 
 ```powershell
-python -B -m kaggle_research_agent.cli write-code-dry-run --competition demo --trial trial_002
+python -B -m research_agent.cli write-code-dry-run --competition demo --trial trial_002
 ```
 
 Run the Code Writer Adapter with a local mock response file:
 
 ```powershell
-python -B -m kaggle_research_agent.cli run-code-writer --competition demo --trial trial_002 --mock-response-file mock_response.json
+python -B -m research_agent.cli run-code-writer --competition demo --trial trial_002 --mock-response-file mock_response.json
 ```
 
 Run the Code Writer Adapter and immediately execute accepted validation commands:
 
 ```powershell
-python -B -m kaggle_research_agent.cli run-code-writer --competition demo --trial trial_002 --mock-response-file mock_response.json --run-validation-commands
+python -B -m research_agent.cli run-code-writer --competition demo --trial trial_002 --mock-response-file mock_response.json --run-validation-commands
 ```
 
 Run the Code Writer Adapter with the OpenAI Responses API only when you explicitly approve an API call:
 
 ```powershell
-python -B -m kaggle_research_agent.cli run-code-writer --competition demo --trial trial_002 --model gpt-5 --allow-api
+python -B -m research_agent.cli run-code-writer --competition demo --trial trial_002 --model gpt-5 --allow-api
 ```
 
 Validate a coding-agent result before downstream execution:
 
 ```powershell
-python -B -m kaggle_research_agent.cli validate-coding-result --competition demo --trial trial_002
+python -B -m research_agent.cli validate-coding-result --competition demo --trial trial_002
 ```
 
 Execute validation commands after an accepted coding result:
 
 ```powershell
-python -B -m kaggle_research_agent.cli run-validation-commands --competition demo --trial trial_002
+python -B -m research_agent.cli run-validation-commands --competition demo --trial trial_002
 ```
 
 Continue from passed validation into the execution policy:
 
 ```powershell
-python -B -m kaggle_research_agent.cli run-after-validation --competition demo --trial trial_002 --run-command "python scripts/demo_train.py --config experiments/demo/trial_002/config.yaml --output experiments/demo/trial_002"
+python -B -m research_agent.cli run-after-validation --competition demo --trial trial_002 --run-command "python scripts/demo_train.py --config experiments/demo/trial_002/config.yaml --output experiments/demo/trial_002"
 ```
 
 Run locally immediately only when requested:
 
 ```powershell
-python -B -m kaggle_research_agent.cli run-after-validation --competition demo --trial trial_002 --run-now --run-command "python scripts/demo_train.py --config experiments/demo/trial_002/config.yaml --output experiments/demo/trial_002"
+python -B -m research_agent.cli run-after-validation --competition demo --trial trial_002 --run-now --run-command "python scripts/demo_train.py --config experiments/demo/trial_002/config.yaml --output experiments/demo/trial_002"
 ```
 
 Run the guarded end-to-end code-to-execution chain:
 
 ```powershell
-python -B -m kaggle_research_agent.cli run-safe-execution-chain --competition demo --trial trial_002 --mock-response-file mock_response.json --run-command "python scripts/demo_train.py --config experiments/demo/trial_002/config.yaml --output experiments/demo/trial_002"
+python -B -m research_agent.cli run-safe-execution-chain --competition demo --trial trial_002 --mock-response-file mock_response.json --run-command "python scripts/demo_train.py --config experiments/demo/trial_002/config.yaml --output experiments/demo/trial_002"
 ```
 
 Run that same guarded chain from the normal cycle only when explicitly requested:
 
 ```powershell
-python -B -m kaggle_research_agent.cli cycle --competition demo --trial trial_002 --run-safe-chain --mock-response-file mock_response.json --run-command "python scripts/demo_train.py --config experiments/demo/trial_002/config.yaml --output experiments/demo/trial_002"
+python -B -m research_agent.cli cycle --competition demo --trial trial_002 --run-safe-chain --mock-response-file mock_response.json --run-command "python scripts/demo_train.py --config experiments/demo/trial_002/config.yaml --output experiments/demo/trial_002"
 ```
 
 The LangGraph one-trial cycle supports the same guarded branch:
 
 ```powershell
-python -B -m kaggle_research_agent.cli run-graph-cycle --competition demo --trial trial_002 --run-safe-chain --mock-response-file mock_response.json --run-command "python scripts/demo_train.py --config experiments/demo/trial_002/config.yaml --output experiments/demo/trial_002"
+python -B -m research_agent.cli run-graph-cycle --competition demo --trial trial_002 --run-safe-chain --mock-response-file mock_response.json --run-command "python scripts/demo_train.py --config experiments/demo/trial_002/config.yaml --output experiments/demo/trial_002"
 ```
 
 Or let the cycle create the next-experiment recommendation immediately after diagnosis and memory update:
 
 ```powershell
-python -B -m kaggle_research_agent.cli cycle --competition demo --trial trial_001 --no-job --next-trial trial_002
+python -B -m research_agent.cli cycle --competition demo --trial trial_001 --no-job --next-trial trial_002
 ```
 
 To create the next-experiment recommendation and patch plan in the same cycle:
 
 ```powershell
-python -B -m kaggle_research_agent.cli cycle --competition demo --trial trial_001 --no-job --next-trial trial_002 --prepare-next-patch
+python -B -m research_agent.cli cycle --competition demo --trial trial_001 --no-job --next-trial trial_002 --prepare-next-patch
 ```
 
 Run a bounded safe auto loop. By default this does not submit to Kaggle.
 
 ```powershell
-python -B -m kaggle_research_agent.cli run-auto-loop --competition demo --start-trial trial_001 --max-trials 3 --submit-policy never --stop-no-improvement 3
+python -B -m research_agent.cli run-auto-loop --competition demo --start-trial trial_001 --max-trials 3 --submit-policy never --stop-no-improvement 3
 ```
 
 Experiment Runner low-level command: apply a prepared patch plan and optionally run the next trial.
 
 ```powershell
-python -B -m kaggle_research_agent.cli apply-patch --competition demo --trial trial_002 --run-command "python scripts/demo_train.py --config experiments/demo/trial_002/config.yaml --output experiments/demo/trial_002"
+python -B -m research_agent.cli apply-patch --competition demo --trial trial_002 --run-command "python scripts/demo_train.py --config experiments/demo/trial_002/config.yaml --output experiments/demo/trial_002"
 ```
 
 Or let the cycle prepare and apply the next patch in one pass:
 
 ```powershell
-python -B -m kaggle_research_agent.cli cycle --competition demo --trial trial_001 --no-job --next-trial trial_002 --prepare-next-patch --apply-next-patch --next-run-command "python scripts/demo_train.py --config experiments/demo/trial_002/config.yaml --output experiments/demo/trial_002"
+python -B -m research_agent.cli cycle --competition demo --trial trial_001 --no-job --next-trial trial_002 --prepare-next-patch --apply-next-patch --next-run-command "python scripts/demo_train.py --config experiments/demo/trial_002/config.yaml --output experiments/demo/trial_002"
 ```
 
 ## Main workflow
@@ -596,9 +624,9 @@ init competition
 ## Folder map
 
 ```text
-kaggle_research_agent/  Python package and CLI
-kaggle_research_agent/agents/  Internal tools for planning, execution, evaluation, memory, and decisions
-kaggle_research_agent/integrations/  External service adapters such as Kaggle CLI
+research_agent/  Python package and CLI
+research_agent/agents/  Internal tools for planning, execution, evaluation, memory, and decisions
+research_agent/integrations/  External service adapters such as Kaggle CLI
 competitions/           Competition profiles and state
 data/<competition>/      Local downloaded competition data
 experiments/            Trial artifacts

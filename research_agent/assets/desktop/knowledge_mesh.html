@@ -1,0 +1,170 @@
+<section id="research-knowledge-mesh" aria-label="연구 지식 그래프">
+  
+  <p class="km-note">빈 곳 드래그 · 휠 확대·축소 · 별을 선택하면 관련 지식 강조 · 오른쪽·아래 가장자리로 크기 조절</p>
+  <nav __STAGE_VISIBILITY__ class="km-filters" aria-label="파이프라인 요소로 지식 강조">
+    <button type="button" data-stage="all" aria-pressed="true">전체</button>
+    <button type="button" data-stage="data" aria-pressed="false">데이터셋</button>
+    <button type="button" data-stage="prep" aria-pressed="false">전처리·피처</button>
+    <button type="button" data-stage="model" aria-pressed="false">예측 모델</button>
+    <button type="button" data-stage="train" aria-pressed="false">학습·설정</button>
+    <button type="button" data-stage="eval" aria-pressed="false">평가</button>
+  </nav>
+  <div class="km-legend"><span><i style="background:#A9B4C8"></i>파이프라인 요소</span><span><i style="background:#8DE5DA"></i>실험 기록</span><span><i style="background:#8BB9FF"></i>코드·방법</span><span><i style="background:#FFD480"></i>검증 후보</span><span><i style="background:#C8ADFF"></i>논문 메모</span><span><i style="background:#9A9890"></i>미확인·미채택</span></div>
+  <div class="km-wrap">
+    <svg class="km-graph" role="img" aria-label="실험 지식 별자리 그물망"></svg>
+    <div class="km-hits"></div>
+    <div class="km-resize km-r" data-direction="r" aria-hidden="true"></div><div class="km-resize km-b" data-direction="b" aria-hidden="true"></div><div class="km-resize km-c" data-direction="c" aria-hidden="true"></div>
+  </div>
+  <div class="km-info" aria-live="polite"><p class="km-empty">점을 누르면 설명과 연결된 항목이 여기에 나옵니다.</p></div>
+</section>
+<style>
+#research-knowledge-mesh{--km-bg:light-dark(#FAFAF7,#1F1E1C);--km-panel:light-dark(#FFFFFF,#2A2927);--km-text:light-dark(#2C2C2A,#F1EFE8);--km-sub:light-dark(#5F5E5A,#B4B2A9);--km-bd:light-dark(#D3D1C7,#444441);background:var(--km-bg);color:var(--km-text);font:14px/1.6 'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;padding:20px 16px 24px;box-sizing:border-box}
+#research-knowledge-mesh *{box-sizing:border-box}
+#research-knowledge-mesh h1{font-size:20px;font-weight:500;margin:0 0 4px}
+#research-knowledge-mesh .km-note{font-size:13px;color:var(--km-sub);margin:0 0 12px}
+#research-knowledge-mesh .km-filters:not([hidden]){display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+#research-knowledge-mesh .km-filters button{font:inherit;padding:7px 12px;color:var(--km-text);background:var(--km-panel);border:1px solid var(--km-bd);border-radius:5px;cursor:pointer}
+#research-knowledge-mesh .km-filters button[aria-pressed="true"]{background:#d7e4ff;color:#13233d;border-color:#91acd4}
+#research-knowledge-mesh .km-legend{display:flex;gap:8px 14px;flex-wrap:wrap;font-size:13px;color:var(--km-sub);margin-bottom:8px}
+#research-knowledge-mesh .km-legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+#research-knowledge-mesh .km-wrap{position:relative;width:100%;height:600px;min-height:300px;border:1px solid #24345a;border-radius:12px;background:radial-gradient(ellipse at 50% 40%,#1c2b4a 0%,#0e1830 55%,#080d1c 100%);overflow:hidden}
+#research-knowledge-mesh .km-graph{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#research-knowledge-mesh .km-hits{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#research-knowledge-mesh .km-hit{position:absolute;width:40px;height:40px;transform:translate(-50%,-50%);padding:0;border:0;border-radius:50%;background:transparent;pointer-events:auto;touch-action:none}
+#research-knowledge-mesh .km-hit:focus-visible{outline-offset:2px}
+#research-knowledge-mesh .km-resize{position:absolute;z-index:3;touch-action:none}
+#research-knowledge-mesh .km-r{top:0;right:0;width:12px;height:100%;cursor:ew-resize}
+#research-knowledge-mesh .km-b{left:0;bottom:0;width:100%;height:12px;cursor:ns-resize}
+#research-knowledge-mesh .km-r:hover,#research-knowledge-mesh .km-b:hover{background:#8fa6d638}
+#research-knowledge-mesh .km-c{right:0;bottom:0;width:20px;height:20px;z-index:4;cursor:nwse-resize;background:linear-gradient(135deg,transparent 50%,#8fa6d6b3 50%,#8fa6d6b3 58%,transparent 58%,transparent 74%,#8fa6d6b3 74%,#8fa6d6b3 82%,transparent 82%)}
+#research-knowledge-mesh .km-info{margin-top:12px;border:1px solid var(--km-bd);border-radius:12px;background:var(--km-panel);padding:14px 16px;min-height:120px;overflow-wrap:anywhere}
+#research-knowledge-mesh .km-info h2{font-size:16px;font-weight:500;margin:0 0 2px}
+#research-knowledge-mesh .km-info .km-type{font-size:12px;color:var(--km-sub);margin:0 0 8px}
+#research-knowledge-mesh .km-info p{margin:0 0 10px;font-size:14px}
+#research-knowledge-mesh .km-info .km-source{font-size:12px;color:var(--km-sub)}
+#research-knowledge-mesh .km-chips{display:flex;flex-wrap:wrap;gap:6px}
+#research-knowledge-mesh .km-chips button{font:inherit;font-size:13px;color:var(--km-text);background:transparent;border:1px solid var(--km-bd);border-radius:999px;padding:3px 10px}
+#research-knowledge-mesh .km-chips button:hover{border-color:var(--km-sub)}
+#research-knowledge-mesh .km-empty{color:var(--km-sub);font-size:14px}
+@media(max-width:500px){#research-knowledge-mesh{padding:16px 12px}#research-knowledge-mesh .km-wrap{height:620px}}
+</style>
+__KNOWLEDGE_D3_SCRIPT__
+<script>
+(()=>{
+ const root=document.getElementById('research-knowledge-mesh');
+ if(!globalThis.d3){root.querySelector('.km-info').textContent='그래프 표시를 위한 리소스를 불러오지 못했습니다.';return;}
+ const types={p:['파이프라인 요소','#A9B4C8',17],e:['실험 기록','#8DE5DA',9],m:['코드·방법','#8BB9FF',7],i:['검증 후보','#FFD480',8],r:['논문 메모','#C8ADFF',9],u:['미확인·미채택','#9A9890',6]};
+ const data=JSON.parse(document.getElementById('knowledge-mesh-data').textContent);
+ const {nodes,edges:raw}=data;
+ const byId=new Map(nodes.map(n=>[n.id,n]));
+ const links=raw.map(([source,target,label])=>({source,target,label}));
+ const neighbors=new Map(nodes.map(n=>[n.id,new Set([n.id])]));
+ raw.forEach(([a,b])=>{neighbors.get(a).add(b);neighbors.get(b).add(a);});
+ const svg=d3.select(root.querySelector('.km-graph')),wrap=root.querySelector('.km-wrap'),info=root.querySelector('.km-info');
+ let width=wrap.clientWidth||1000,height=wrap.clientHeight||600,selected=null,stageFilter=null,transform=d3.zoomIdentity;
+ if(byId.has(data.selected))selected=data.selected;
+ const defs=svg.append('defs');
+ Object.entries(types).forEach(([key,[,color]])=>{const gradient=defs.append('radialGradient').attr('id','km-glow-'+key);[[0,.65],[25,.35],[50,.15],[75,.05],[100,0]].forEach(([offset,opacity])=>gradient.append('stop').attr('offset',offset+'%').attr('stop-color',color).attr('stop-opacity',opacity));});
+ const stars=svg.append('g').style('pointer-events','none');
+ for(let i=0;i<260;i++)stars.append('circle').attr('cx',(i*4691+7159)%10007/10007*1600).attr('cy',(i*i*121+i*733+293)%10009/10009*1200).attr('r',.4+i%7*.13).attr('fill','#DCE6FF').attr('opacity',.15+i%6*.07);
+ const view=svg.append('g').style('pointer-events','none');
+ const lines=view.append('g').selectAll('line').data(links).join('line').attr('stroke','#8FA6D6').attr('stroke-width',1).attr('opacity',.35);
+ const marks=view.append('g').selectAll('g').data(nodes).join('g').attr('data-graph-node',n=>n.id).attr('data-node-type',n=>n.t);
+ marks.append('circle').attr('r',n=>types[n.t][2]*3.4).attr('fill',n=>'url(#km-glow-'+n.t+')');
+ marks.append('circle').attr('r',n=>types[n.t][2]*.8).attr('fill',n=>types[n.t][1]);
+ marks.append('circle').attr('r',n=>types[n.t][2]*.3).attr('fill','#FFFFFF').attr('opacity',.9);
+ marks.filter(n=>n.best).append('circle').attr('class','best-halo').attr('r',n=>types[n.t][2]+6).attr('fill','none').attr('stroke',n=>types[n.t][1]).attr('stroke-width',4).attr('opacity',.55);
+ const rings=marks.append('circle').attr('r',n=>types[n.t][2]+3).attr('fill','none').attr('stroke','#ecf3ff').attr('stroke-width',1).attr('opacity',0);
+ function labelLines(name){
+  const MAX_ROWS=2;
+  const chars=Array.from(name.trim()), rows=[];
+  while(chars.length&&rows.length<MAX_ROWS){
+   let width=0,end=0,space=0;
+   for(;end<chars.length;end++){
+    width+=/^[\x00-\x7f]$/.test(chars[end])?.58:1;
+    if(width>13)break;
+    if(chars[end]===' ')space=end+1;
+   }
+   const cut=end<chars.length&&space>=end-5&&space>0?space:end;
+   rows.push(chars.splice(0,cut).join('').trim());
+   while(chars[0]===' ')chars.shift();
+  }
+  // A long title (common for an untranslated paper name) would otherwise wrap into a tall
+  // stack of lines with no relation to the node's collision radius, overlapping neighbors
+  // regardless of spacing; capping rows and marking the cut with an ellipsis keeps every
+  // label within the node's own footprint. The full name is always in the side panel.
+  if(chars.length&&rows.length)rows[rows.length-1]=rows[rows.length-1].replace(/.{1,2}$/,'')+'…';
+  return rows;
+ }
+ const labels=marks.append('text').attr('y',n=>types[n.t][2]*1.5+13).attr('text-anchor','middle').attr('font-size',n=>n.t==='p'?14:12).style('fill','#C9D3E6');
+ labels.selectAll('tspan').data(n=>labelLines(n.name)).join('tspan').attr('x',0).attr('dy',(_,i)=>i?'1.2em':0).text(line=>line);
+ const labelWidth=d3.max(labels.nodes(),label=>label.getBBox().width)||0;
+ const labelHeight=d3.max(labels.nodes(),label=>label.getBBox().height)||0;
+ const hits=d3.select(root.querySelector('.km-hits')).selectAll('button').data(nodes).join('button').attr('type','button').attr('class','km-hit cursor-interaction').attr('data-node',n=>n.id).attr('aria-label',n=>types[n.t][0]+' · '+n.name).attr('title',n=>n.name);
+ function paint(id){marks.attr('opacity',n=>(!id||neighbors.get(id).has(n.id))?1:.15);lines.attr('opacity',l=>!id ? .35 : (l.source.id===id||l.target.id===id) ? .95 : .04);rings.attr('opacity',n=>n.id===selected?1:0);hits.attr('aria-pressed',n=>String(n.id===selected));}
+ function controls(){root.querySelectorAll('[data-stage]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.stage===(stageFilter||'all'))));}
+ function empty(){info.replaceChildren();const p=document.createElement('p');p.className='km-empty';p.textContent='점을 누르면 설명과 연결된 항목이 여기에 나옵니다.';info.append(p);}
+ function select(id){
+  if(!byId.has(id))return;
+  selected=id;const node=byId.get(id);
+  if(node.t==='p')stageFilter=id;
+  controls();paint(stageFilter||id);
+  const template=document.getElementById('knowledge-panel-'+node.panel);
+  info.replaceChildren(template.content.cloneNode(true));
+  info.querySelectorAll('[data-related]').forEach(button=>button.addEventListener('click',()=>select(button.dataset.related)));
+ }
+ function draw(){
+  lines.attr('x1',l=>l.source.x).attr('y1',l=>l.source.y).attr('x2',l=>l.target.x).attr('y2',l=>l.target.y);
+  marks.attr('transform',n=>`translate(${n.x},${n.y})`);
+  hits.style('left',n=>transform.applyX(n.x)+'px').style('top',n=>transform.applyY(n.y)+'px');
+ }
+ // Same force-directed mesh as the supplied file: no fixed rows, axes or stage sequence.
+ // The collide radius is derived from the actual measured label box (not a guessed constant),
+ // so two full two-line Korean labels never settle close enough to overlap regardless of how
+ // long real titles turn out to be; link/charge/ticks scale with it so nodes can actually reach
+ // that spacing instead of the stronger collision just fighting a too-tight layout into jitter.
+ const collideR=Math.max(90,labelWidth/2+55,labelHeight+50);
+ const sim=d3.forceSimulation(nodes).randomSource(d3.randomLcg(.41))
+  .force('link',d3.forceLink(links).id(n=>n.id).distance(collideR*2.2).strength(.3))
+  .force('charge',d3.forceManyBody().strength(-collideR*9))
+  .force('center',d3.forceCenter(width/2,height/2))
+  .force('x',d3.forceX(width/2).strength(.014))
+  .force('y',d3.forceY(height/2).strength(.03))
+  .force('collide',d3.forceCollide(collideR)).stop();
+ for(let i=0;i<800;i++)sim.tick();
+ let moved=false;
+ const zoom=d3.zoom().extent(()=>[[0,0],[width,height]]).scaleExtent([.3,3])
+  .filter(event=>event.type==='wheel'||!event.button&&(event.target===svg.node()||event.target===wrap))
+  .on('zoom',event=>{transform=event.transform;view.attr('transform',transform);labels.attr('font-size',n=>(n.t==='p'?14:12)/Math.min(1,transform.k));draw();});
+ d3.select(wrap).call(zoom).on('dblclick.zoom',null);
+ function fit(){
+  const [left,right]=d3.extent(nodes,n=>n.x),[top,bottom]=d3.extent(nodes,n=>n.y);
+  const above=30,below=48+labelHeight;
+  // A graph with many nodes would otherwise shrink below legibility just to fit every single
+  // node on first open; below this floor, panning to the rest beats a screen of unreadable text.
+  const scale=Math.max(.45,Math.min(1,Math.max(.1,(width-24-labelWidth)/Math.max(1,right-left)),
+   Math.max(.1,(height-24-above-below)/Math.max(1,bottom-top))));
+  const next=d3.zoomIdentity.translate(width/2-(left+right)/2*scale,(height+above-below)/2-(top+bottom)/2*scale).scale(scale);
+  d3.select(wrap).call(zoom.transform,next);
+ }
+ hits.on('mouseenter',(_,n)=>paint(n.id)).on('mouseleave',()=>paint(stageFilter||selected)).on('click',(event,n)=>{if(!event.defaultPrevented&&!moved)select(n.id);});
+ hits.call(d3.drag().container(()=>svg.node()).subject((event,n)=>({x:transform.applyX(n.x),y:transform.applyY(n.y)}))
+  .on('start',(event,n)=>{moved=false;n.fx=n.x;n.fy=n.y;if(!event.active)sim.alphaTarget(.12).restart();})
+  .on('drag',(event,n)=>{moved=true;const xy=transform.invert([event.x,event.y]);n.fx=xy[0];n.fy=xy[1];})
+  .on('end',(event,n)=>{if(!event.active)sim.alphaTarget(0);n.fx=null;n.fy=null;setTimeout(()=>{moved=false;},0);}));
+ sim.on('tick',draw);
+ function clear(){selected=null;stageFilter=null;controls();paint(null);empty();}
+ svg.on('click',event=>{if(event.target===svg.node()&&!event.defaultPrevented)clear();});
+ root.querySelectorAll('[data-stage]').forEach(button=>button.addEventListener('click',()=>{if(button.dataset.stage==='all')clear();else select(button.dataset.stage);}));
+ root.querySelectorAll('.km-resize').forEach(handle=>handle.addEventListener('pointerdown',event=>{
+  event.preventDefault();event.stopPropagation();handle.setPointerCapture(event.pointerId);
+  const startX=event.clientX,startY=event.clientY,startW=wrap.clientWidth,startH=wrap.clientHeight,direction=handle.dataset.direction;
+  const move=e=>{if(direction!=='b')wrap.style.width=Math.max(240,Math.min(root.clientWidth-32,startW+e.clientX-startX))+'px';if(direction!=='r')wrap.style.height=Math.max(300,Math.min(1100,startH+e.clientY-startY))+'px';};
+  const end=()=>{handle.removeEventListener('pointermove',move);handle.removeEventListener('pointerup',end);handle.removeEventListener('pointercancel',end);};
+  handle.addEventListener('pointermove',move);handle.addEventListener('pointerup',end);handle.addEventListener('pointercancel',end);
+ }));
+ new ResizeObserver(()=>{if(!wrap.clientWidth)return;width=wrap.clientWidth;height=wrap.clientHeight;svg.attr('viewBox',`0 0 ${width} ${height}`);fit();}).observe(wrap);
+ draw();fit();controls();if(selected)select(selected);else paint(null);
+ root.addEventListener('knowledge:select',event=>{if(byId.has(event.detail?.id)){stageFilter=null;select(event.detail.id);}});
+})();
+</script>

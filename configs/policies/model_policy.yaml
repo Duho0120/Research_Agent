@@ -1,7 +1,7 @@
 high_cost:
   provider: openai
   api: responses
-  model: gpt-5.5
+  model: gpt-6.1-sol
   call_types:
     - experiment_planning
     - code_writing
@@ -11,13 +11,17 @@ high_cost:
 low_cost:
   provider: openai
   api: responses
-  model: gpt-5.6-luna
+  model: gpt-6-luna
   call_types:
     - status_summary
     - log_summary
     - short_note_rewrite
     - simple_context_summary
+    - user_summary_card
+    - experiment_question
+    - user_insight_interpretation
+    - plan_translation
 fallback:
   provider: openai
   api: responses
-  model: gpt-5.6-luna
+  model: gpt-6-luna

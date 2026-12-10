@@ -14,6 +14,19 @@ env/
 .env.*
 !.env.example
 kaggle.json
+credentials.json
+qa_questions.json
+installer/qa_webhook_url.txt
+installer/qa_bot_config.json
+
+# PyInstaller / Inno Setup build output
+/build/
+/dist/
+/dist_installer/
+/.build_venv/
+/build_personal/
+/build_personal_knowledge/
+/dist_personal*/
 
 # Editor and OS noise
 .DS_Store
@@ -23,6 +36,8 @@ Thumbs.db
 
 # Packaged submission archives
 *.zip
+_archive/
+_release_staging/
 
 # Runtime logs
 *.log
@@ -63,9 +78,33 @@ submissions/
 competitions/*/
 configs/*/
 memory/*/
+memory/*.sqlite3
+/research_agent.sqlite3*
+/announcements/*.sqlite3*
+/.tmp/
+/window_cache/
+/paper_review/
+/_archive_236716_pre_reset/memory/
 experiments/*/
 !configs/policies/
 !configs/policies/**
 
 # Notebook checkpoints
 .ipynb_checkpoints/
+
+# Local backups of deployed-app registrations (may contain experiment names/paths)
+/backups/
+
+# Private/generated local state excluded from public source snapshots
+/outputs/
+/tmp/
+/runtime/
+/personal_workspaces/
+/jobs/
+/announcements/
+/paper_review/
+/_archive*/
+*.sqlite3*
+*.db
+*.pem
+*.key
